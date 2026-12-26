@@ -1,8 +1,8 @@
 # Shubh Setup
 
-One click sets up a Windows 11 laptop for focused work. One more click puts everything back.
+One click sets up a Windows 11 laptop for focused work. One more click puts every setting back.
 
-It is a single 139 KB program by Shubh Kashyap. It changes the settings and closes. It adds nothing to startup and needs no administrator rights.
+It is a single 142 KB program by Shubh Kashyap. It changes the settings and closes. It adds nothing to startup and needs no administrator rights.
 
 It also brings a liquid glass island and Bindu, a small pet with quick buttons. Both run only while you have them open.
 
@@ -22,6 +22,8 @@ To go back, open it again and press **Undo everything**. The file is not code-si
 |---|---|
 | Speed | Faster menus, no transparency effects |
 | Taskbar | Small search icon, no Task View button |
+| Taskbar hiding | Hides until you move the pointer to it |
+| Wallpaper colour | Taskbar, Start and accent colour follow the wallpaper |
 | Quiet | Tips, suggestions and suggested apps turned off |
 | Developer Explorer | File extensions and hidden files shown, Explorer opens at This PC, "End task" on the taskbar |
 | Clipboard | History with <kbd>Win</kbd>+<kbd>V</kbd> |
@@ -29,6 +31,7 @@ To go back, open it again and press **Undo everything**. The file is not code-si
 | Shortcut keys | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+ <kbd>T</kbd> Terminal, <kbd>V</kbd> VS Code, <kbd>D</kbd> Downloads, <kbd>G</kbd> GitHub, <kbd>C</kbd> Claude |
 | Island | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>I</kbd> opens and closes it |
 | Bindu | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> opens and closes it |
+| Temp files | Deletes files older than 7 days from your own Temp folder. **Undo cannot bring them back** |
 
 **Choose what changes** lets you apply only some of these. **Show island and Bindu** opens or closes both right away.
 
@@ -55,6 +58,8 @@ Bindu stays still during a focus timer and on battery saver. Both Bindu and the 
 - `src/ui.cpp`: the look of the setup window. The controls stay real Windows controls.
 - The glass reads the pixels behind it when it opens or expands, and Bindu reads the spot where it stops. They stay in memory and are never saved or sent.
 - Settings live in a table of registry values under `HKEY_CURRENT_USER`. Each original value is saved before its first change, and a second run never overwrites that backup.
+- Temp cleanup looks only in `%LOCALAPPDATA%\Temp`. A file goes only if it was both created and last changed over 7 days ago. Files in use are skipped and links to other folders are never followed.
+- Taskbar hiding and colour are Windows' own settings, so nothing has to run for them.
 - The shortcut keys are ordinary Start menu shortcuts, so Windows listens for them and the app does not have to.
 - To keep the island and pet shortcuts working, the app copies itself to `%LOCALAPPDATA%\ShubhSetup`. Undo removes the copy.
 
@@ -66,8 +71,8 @@ sudo apt install mingw-w64 wine xvfb
 xvfb-run -a tests/undo.sh
 ```
 
-The test applies everything twice, undoes it, and checks that the original values are back.
+The test applies everything twice, undoes it, and checks that the original values are back. It also checks that new temp files and linked folders are left alone.
 
 ## Status
 
-Tested under Wine, not yet on a real Windows 11 laptop. Battery display, media keys, the shortcut keys and refreshing the glass while it is open still need checking there. With both open it used about 19 MB of private memory under Wine, and no measurable processor time while Bindu napped.
+Tested under Wine, not yet on a real Windows 11 laptop. Battery display, media keys, the shortcut keys, the taskbar changes and refreshing the glass while it is open still need checking there. With both open it used about 19 MB of private memory under Wine, and no measurable processor time while Bindu napped.

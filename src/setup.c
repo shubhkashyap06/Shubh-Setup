@@ -23,10 +23,12 @@ void ui_button(HDC dc, const RECT *r, const wchar_t *t, int kind, UINT st, int o
 #define ROOT L"Software\\ShubhSetup"
 #define BK ROOT L"\\Backup"
 
-enum { G_SPEED, G_TASKBAR, G_QUIET, G_DEV, G_CLIP, G_DARK, G_KEYS, G_ISLAND, G_PET, G_COUNT };
+enum { G_SPEED, G_TASKBAR, G_HIDE, G_COLOR, G_QUIET, G_DEV, G_CLIP, G_DARK, G_KEYS, G_ISLAND, G_PET, G_TEMP, G_COUNT }; // keep KEYS, ISLAND, PET together
 static const wchar_t *NAMES[G_COUNT] = {
   L"Faster menus, no transparency effects",
   L"Clean taskbar (small search icon, no Task View button)",
+  L"Taskbar hides until you move the pointer to it",
+  L"Taskbar and Start take their colour from the wallpaper",
   L"Turn off tips, suggestions and suggested apps",
   L"Developer Explorer (file extensions, hidden files, End task)",
   L"Clipboard history (Win + V)",
@@ -34,9 +36,13 @@ static const wchar_t *NAMES[G_COUNT] = {
   L"Shortcut keys: Ctrl+Alt+ T terminal, V VS Code, D Downloads, G GitHub, C Claude",
   L"Glass island: Ctrl+Alt+I opens and closes it",
   L"Bindu the pet: Ctrl+Alt+B opens and closes it",
+  L"Delete temp files older than 7 days (undo cannot bring them back)",
 };
 
 typedef struct { int g; const wchar_t *key, *name; DWORD num; const wchar_t *str; } Tweak;
+static const wchar_t SAVE[] = L"";  // only saved for undo: Windows itself changes these
+#define DWM L"Software\\Microsoft\\Windows\\DWM"
+#define ACC L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent"
 static const Tweak T[] = { // append only: backups are stored by position
   {G_SPEED, L"Control Panel\\Desktop", L"MenuShowDelay", 0, L"50"},
   {G_SPEED, PERS, L"EnableTransparency", 0, 0},
@@ -55,6 +61,14 @@ static const Tweak T[] = { // append only: backups are stored by position
   {G_CLIP, L"Software\\Microsoft\\Clipboard", L"EnableClipboardHistory", 1, 0},
   {G_DARK, PERS, L"AppsUseLightTheme", 0, 0},
   {G_DARK, PERS, L"SystemUsesLightTheme", 0, 0},
+  {G_COLOR, DWM, L"AccentColor", 0, SAVE},
+  {G_COLOR, DWM, L"ColorizationColor", 0, SAVE},
+  {G_COLOR, DWM, L"ColorizationAfterglow", 0, SAVE},
+  {G_COLOR, ACC, L"AccentPalette", 0, SAVE},
+  {G_COLOR, ACC, L"AccentColorMenu", 0, SAVE},
+  {G_COLOR, ACC, L"StartColorMenu", 0, SAVE},
+  {G_COLOR, L"Control Panel\\Desktop", L"AutoColorization", 1, 0},
+  {G_COLOR, PERS, L"ColorPrevalence", 1, 0},
 };
 #define NT ((int)(sizeof T / sizeof *T))
 
@@ -82,6 +96,7 @@ static BOOL backup(int i) {
 static BOOL put(int i) {
   const Tweak *t = &T[i];
   if (!backup(i)) return FALSE; // never change what we cannot restore
+  if (t->str == SAVE) return TRUE;
   if (t->str) return !RegSetKeyValueW(HKEY_CURRENT_USER, t->key, t->name, REG_SZ, t->str, (DWORD)(wcslen(t->str) + 1) * 2);
   return !RegSetKeyValueW(HKEY_CURRENT_USER, t->key, t->name, REG_DWORD, &t->num, 4);
 }
@@ -119,6 +134,40 @@ static void refresh(void) {
   for (int i = 0; i < 3; i++) SendMessageTimeoutW(HWND_BROADCAST, WM_SETTINGCHANGE, 0, (LPARAM)a[i], SMTO_ABORTIFHUNG, 1000, &r);
   SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, 0, 0);
 }
+// The taskbar's own auto-hide switch, through the documented call.
+static UINT bar(DWORD msg, LPARAM state) { APPBARDATA d = {sizeof d}; d.hWnd = FindWindowW(L"Shell_TrayWnd", 0); d.lParam = state; return (UINT)SHAppBarMessage(msg, &d); }
+static BOOL bar_hide(void) {
+  DWORD was = bar(ABM_GETSTATE, 0);
+  if (RegGetValueW(HKEY_CURRENT_USER, ROOT, L"Taskbar", RRF_RT_REG_DWORD, 0, 0, 0) && RegSetKeyValueW(HKEY_CURRENT_USER, ROOT, L"Taskbar", REG_DWORD, &was, 4)) return FALSE;
+  bar(ABM_SETSTATE, was | ABS_AUTOHIDE); return TRUE;
+}
+static void bar_back(void) {
+  DWORD was, n = 4; if (RegGetValueW(HKEY_CURRENT_USER, ROOT, L"Taskbar", RRF_RT_REG_DWORD, 0, &was, &n)) return;
+  bar(ABM_SETSTATE, was); RegDeleteKeyValueW(HKEY_CURRENT_USER, ROOT, L"Taskbar");
+}
+// Temp files: only this user's own Temp folder, only what is over 7 days old by both dates.
+// Files in use stay, and links to other folders are never followed.
+static ULONGLONG freed;
+static ULONGLONG ft(FILETIME t) { return (ULONGLONG)t.dwHighDateTime << 32 | t.dwLowDateTime; }
+static void sweep(const wchar_t *dir, ULONGLONG limit, int depth) {
+  wchar_t p[1024]; WIN32_FIND_DATAW f; if (depth > 24 || wcslen(dir) > 700) return;
+  swprintf(p, 1024, L"%ls\\*", dir); HANDLE h = FindFirstFileW(p, &f); if (h == INVALID_HANDLE_VALUE) return;
+  do {
+    if (!wcscmp(f.cFileName, L".") || !wcscmp(f.cFileName, L"..") || f.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) continue;
+    BOOL old = ft(f.ftCreationTime) < limit && ft(f.ftLastWriteTime) < limit;
+    swprintf(p, 1024, L"%ls\\%ls", dir, f.cFileName);
+    if (f.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { sweep(p, limit, depth + 1); if (old) RemoveDirectoryW(p); } // only goes when empty
+    else if (old && DeleteFileW(p)) freed += (ULONGLONG)f.nFileSizeHigh << 32 | f.nFileSizeLow;
+  } while (FindNextFileW(h, &f));
+  FindClose(h);
+}
+static void clean(void) {
+  wchar_t t[MAX_PATH]; FILETIME n; freed = 0;
+  if (FAILED(SHGetFolderPathW(0, CSIDL_LOCAL_APPDATA, 0, 0, t)) || wcslen(t) < 4) return;
+  wcscat(t, L"\\Temp"); DWORD a = GetFileAttributesW(t); // the fixed folder, not whatever TEMP is set to
+  if (a == INVALID_FILE_ATTRIBUTES || a & FILE_ATTRIBUTE_REPARSE_POINT) return;
+  GetSystemTimeAsFileTime(&n); sweep(t, ft(n) - 7ULL * 24 * 3600 * 10000000, 0);
+}
 static int apply(unsigned mask) { // returns number of failures
   int bad = 0;
   for (int i = 0; i < NT; i++) if (mask >> T[i].g & 1) bad += !put(i);
@@ -132,12 +181,15 @@ static int apply(unsigned mask) { // returns number of failures
       if (mask >> G_PET & 1) bad += !add_live(d, L"Bindu", L"/pet", 'B');
     }
   }
+  if (mask >> G_HIDE & 1) bad += !bar_hide();
+  if (mask >> G_TEMP & 1) clean();
+  if (mask == 1u << G_TEMP) return bad; // nothing to undo
   DWORD one = 1; RegSetKeyValueW(HKEY_CURRENT_USER, ROOT, L"Applied", REG_DWORD, &one, 4);
   refresh(); return bad;
 }
 static BOOL applied(void) { return !RegGetValueW(HKEY_CURRENT_USER, ROOT, L"Applied", RRF_RT_REG_DWORD, 0, 0, 0); }
 static int undo(void) {
-  int bad = 0;
+  int bad = 0; bar_back();
   for (int i = 0; i < NT; i++) {
     wchar_t id[8]; swprintf(id, 8, L"%d", i);
     BYTE b[1032]; DWORD *h = (DWORD *)b, n = sizeof b;
@@ -171,16 +223,16 @@ static HWND mk(HWND w, const wchar_t *c, const wchar_t *t, DWORD st, int x, int 
   SendMessageW(h, WM_SETFONT, (WPARAM)f, TRUE); return h;
 }
 static void done(HWND w, int bad, const wchar_t *ok) {
-  wchar_t m[300];
+  wchar_t m[300], f[60] = L""; if (freed) swprintf(f, 60, L" %.1f MB of temp files deleted.", freed / 1048576.0);
   if (bad) swprintf(m, 300, L"Finished, but Windows blocked %d change(s). The rest worked.\n\nSign out and back in to see everything.", bad);
-  else swprintf(m, 300, L"%ls\n\nSign out and back in to see everything.", ok);
+  else swprintf(m, 300, L"%ls%ls\n\nSign out and back in to see everything.", ok, f);
   MessageBoxW(w, m, APP, bad ? MB_ICONWARNING : MB_ICONINFORMATION);
   DestroyWindow(w);
 }
-// Ids: 1 the big button, 2 Esc, 3 show the choices, 4 apply only what is ticked, 5 startup apps, 6 island and pet.
+// Ids: 1 the big button, 2 Esc, 3 show the choices, 4 apply only what is ticked, 5 startup apps, 6 island and pet, 7 temp files.
 #define WST (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN)
-#define SMALL 256
-#define TALL (SMALL + 4 + G_COUNT * 30 + 62)
+#define SMALL 304
+#define TALL (SMALL + 4 + G_COUNT * 28 + 62)
 static HWND more; static BOOL was; static HBRUSH bg;
 static void size(HWND w, int h) {
   RECT r = {0, 0, S(610), S(h)}; AdjustWindowRect(&r, WST, FALSE);
@@ -193,16 +245,17 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
     was = applied();
     mk(w, L"STATIC", APP, 0, 104, 28, 440, 38, 0, big);
     mk(w, L"STATIC", was ? L"Your setup is on. One click puts your old settings back."
-                         : L"By Shubh Kashyap. One click sets up the whole laptop.", 0, 105, 66, 480, 22, 0, font);
+                         : L"By Shubh Kashyap. One click sets up the laptop and clears old temp files.", 0, 105, 66, 480, 22, 0, font);
     mk(w, L"BUTTON", was ? L"Undo everything" : L"Set up my laptop", BS_DEFPUSHBUTTON | WS_TABSTOP, 24, 112, 562, 68, 1, font);
-    mk(w, L"BUTTON", L"Choose what changes", WS_TABSTOP, 24, 194, 196, 40, 3, font);
-    mk(w, L"BUTTON", L"Show island and Bindu", WS_TABSTOP, 230, 194, 206, 40, 6, font);
-    mk(w, L"BUTTON", L"Startup apps", WS_TABSTOP, 446, 194, 140, 40, 5, font);
+    mk(w, L"BUTTON", L"Choose what changes", WS_TABSTOP, 24, 194, 276, 40, 3, font);
+    mk(w, L"BUTTON", L"Show island and Bindu", WS_TABSTOP, 310, 194, 276, 40, 6, font);
+    mk(w, L"BUTTON", L"Clean temp files", WS_TABSTOP, 24, 242, 276, 40, 7, font);
+    mk(w, L"BUTTON", L"Startup apps", WS_TABSTOP, 310, 242, 276, 40, 5, font);
     for (int i = 0; i < G_COUNT; i++) {
-      box[i] = mk(w, L"BUTTON", NAMES[i], BS_AUTOCHECKBOX | WS_TABSTOP, 24, SMALL + i * 30, 562, 28, 100 + i, font);
+      box[i] = mk(w, L"BUTTON", NAMES[i], BS_AUTOCHECKBOX | WS_TABSTOP, 24, SMALL + i * 28, 562, 26, 100 + i, font);
       SendMessageW(box[i], BM_SETCHECK, BST_CHECKED, 0); ShowWindow(box[i], SW_HIDE);
     }
-    more = mk(w, L"BUTTON", L"Apply only these", WS_TABSTOP, 24, SMALL + 6 + G_COUNT * 30, 180, 40, 4, font); ShowWindow(more, SW_HIDE);
+    more = mk(w, L"BUTTON", L"Apply only these", WS_TABSTOP, 24, SMALL + 6 + G_COUNT * 28, 180, 40, 4, font); ShowWindow(more, SW_HIDE);
     return 0; }
   case WM_PAINT: { PAINTSTRUCT p; HDC d = BeginPaint(w, &p); ui_pet(d, S(22), S(18), dpi / 96.f); EndPaint(w, &p); return 0; }
   case WM_CTLCOLORSTATIC: SetBkMode((HDC)a, TRANSPARENT); SetTextColor((HDC)a, RGB(240, 243, 255)); return (LRESULT)bg;
@@ -228,7 +281,10 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
       if (k) done(w, apply(k), L"Done. Your choices are applied.");
       break; }
     case 5: ShellExecuteW(w, 0, L"ms-settings:startupapps", 0, 0, SW_SHOWNORMAL); break;
-    case 6: { wchar_t me[MAX_PATH]; if (GetModuleFileNameW(0, me, MAX_PATH)) ShellExecuteW(w, 0, me, L"/live", 0, SW_SHOWNORMAL); }
+    case 6: { wchar_t me[MAX_PATH]; if (GetModuleFileNameW(0, me, MAX_PATH)) ShellExecuteW(w, 0, me, L"/live", 0, SW_SHOWNORMAL); break; }
+    case 7: {
+      if (MessageBoxW(w, L"Delete your temp files that are older than 7 days?\n\nFiles in use are skipped. Deleted files cannot be brought back.", APP, MB_YESNO | MB_ICONQUESTION) != IDYES) break;
+      wchar_t t[80]; clean(); swprintf(t, 80, L"Done. %.1f MB freed.", freed / 1048576.0); MessageBoxW(w, t, APP, MB_ICONINFORMATION); }
     }
     return 0;
   case WM_DESTROY: PostQuitMessage(0); return 0;
