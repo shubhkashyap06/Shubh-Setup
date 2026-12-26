@@ -23,12 +23,16 @@ void ui_button(HDC dc, const RECT *r, const wchar_t *t, int kind, UINT st, int o
 #define ROOT L"Software\\ShubhSetup"
 #define BK ROOT L"\\Backup"
 
-enum { G_SPEED, G_TASKBAR, G_HIDE, G_COLOR, G_QUIET, G_DEV, G_CLIP, G_DARK, G_KEYS, G_ISLAND, G_PET, G_TEMP, G_COUNT }; // keep KEYS, ISLAND, PET together
+enum { G_SPEED, G_TASKBAR, G_HIDE, G_COLOR, G_LEFT, G_CLOCK, G_QUIET, G_DEV, G_CLIP, G_DARK, G_KEYS, G_ISLAND, G_PET, G_TEMP, G_COUNT }; // keep KEYS, ISLAND, PET together
+// What the big button applies. The two left out are a matter of taste.
+#define USUAL (((1u << G_COUNT) - 1) & ~(1u << G_LEFT | 1u << G_CLOCK))
 static const wchar_t *NAMES[G_COUNT] = {
   L"Faster menus, no transparency effects",
-  L"Clean taskbar (small search icon, no Task View button)",
+  L"Clean taskbar: smaller icons, no flashing, number badges or Task View",
   L"Taskbar hides until you move the pointer to it",
   L"Taskbar and Start take their colour from the wallpaper",
+  L"Taskbar icons on the left (optional)",
+  L"No clock on the taskbar (optional, the island shows the time while open)",
   L"Turn off tips, suggestions and suggested apps",
   L"Developer Explorer (file extensions, hidden files, End task)",
   L"Clipboard history (Win + V)",
@@ -69,6 +73,11 @@ static const Tweak T[] = { // append only: backups are stored by position
   {G_COLOR, ACC, L"StartColorMenu", 0, SAVE},
   {G_COLOR, L"Control Panel\\Desktop", L"AutoColorization", 1, 0},
   {G_COLOR, PERS, L"ColorPrevalence", 1, 0},
+  {G_TASKBAR, ADV, L"IconSizePreference", 0, 0}, // 0 always small, 1 never, 2 when full; older versions ignore it
+  {G_TASKBAR, ADV, L"TaskbarBadges", 0, 0},
+  {G_TASKBAR, ADV, L"TaskbarFlashing", 0, 0},
+  {G_LEFT, ADV, L"TaskbarAl", 0, 0},
+  {G_CLOCK, ADV, L"ShowSystrayDateTimeValueName", 0, 0},
 };
 #define NT ((int)(sizeof T / sizeof *T))
 
@@ -232,7 +241,7 @@ static void done(HWND w, int bad, const wchar_t *ok) {
 // Ids: 1 the big button, 2 Esc, 3 show the choices, 4 apply only what is ticked, 5 startup apps, 6 island and pet, 7 temp files.
 #define WST (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN)
 #define SMALL 304
-#define TALL (SMALL + 4 + G_COUNT * 28 + 62)
+#define TALL (SMALL + 4 + G_COUNT * 26 + 62)
 static HWND more; static BOOL was; static HBRUSH bg;
 static void size(HWND w, int h) {
   RECT r = {0, 0, S(610), S(h)}; AdjustWindowRect(&r, WST, FALSE);
@@ -252,10 +261,10 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
     mk(w, L"BUTTON", L"Clean temp files", WS_TABSTOP, 24, 242, 276, 40, 7, font);
     mk(w, L"BUTTON", L"Startup apps", WS_TABSTOP, 310, 242, 276, 40, 5, font);
     for (int i = 0; i < G_COUNT; i++) {
-      box[i] = mk(w, L"BUTTON", NAMES[i], BS_AUTOCHECKBOX | WS_TABSTOP, 24, SMALL + i * 28, 562, 26, 100 + i, font);
-      SendMessageW(box[i], BM_SETCHECK, BST_CHECKED, 0); ShowWindow(box[i], SW_HIDE);
+      box[i] = mk(w, L"BUTTON", NAMES[i], BS_AUTOCHECKBOX | WS_TABSTOP, 24, SMALL + i * 26, 562, 25, 100 + i, font);
+      SendMessageW(box[i], BM_SETCHECK, USUAL >> i & 1 ? BST_CHECKED : BST_UNCHECKED, 0); ShowWindow(box[i], SW_HIDE);
     }
-    more = mk(w, L"BUTTON", L"Apply only these", WS_TABSTOP, 24, SMALL + 6 + G_COUNT * 28, 180, 40, 4, font); ShowWindow(more, SW_HIDE);
+    more = mk(w, L"BUTTON", L"Apply only these", WS_TABSTOP, 24, SMALL + 6 + G_COUNT * 26, 180, 40, 4, font); ShowWindow(more, SW_HIDE);
     return 0; }
   case WM_PAINT: { PAINTSTRUCT p; HDC d = BeginPaint(w, &p); ui_pet(d, S(22), S(18), dpi / 96.f); EndPaint(w, &p); return 0; }
   case WM_CTLCOLORSTATIC: SetBkMode((HDC)a, TRANSPARENT); SetTextColor((HDC)a, RGB(240, 243, 255)); return (LRESULT)bg;
@@ -269,7 +278,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
     switch (LOWORD(a)) {
     case 1:
       if (was) done(w, undo(), L"Your earlier settings are back.");
-      else done(w, apply((1u << G_COUNT) - 1), L"Done. Your laptop is set up.");
+      else done(w, apply(USUAL), L"Done. Your laptop is set up.");
       break;
     case 2: DestroyWindow(w); break;
     case 3: {
@@ -293,7 +302,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
 }
 int WINAPI wWinMain(HINSTANCE h, HINSTANCE p, LPWSTR cmd, int show) {
   CoInitialize(0);
-  if (!wcscmp(cmd, L"/apply")) return apply((1u << G_COUNT) - 1);
+  if (!wcscmp(cmd, L"/apply")) return apply(USUAL);
   if (!wcscmp(cmd, L"/undo")) return undo();
   SetProcessDPIAware();
   if (!wcscmp(cmd, L"/island")) return live(h, 1);

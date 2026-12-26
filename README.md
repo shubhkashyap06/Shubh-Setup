@@ -21,9 +21,11 @@ To go back, open it again and press **Undo everything**. The file is not code-si
 | Option | Effect |
 |---|---|
 | Speed | Faster menus, no transparency effects |
-| Taskbar | Small search icon, no Task View button |
+| Taskbar | Smaller app icons, small search icon, no flashing, number badges or Task View button |
 | Taskbar hiding | Hides until you move the pointer to it |
 | Wallpaper colour | Taskbar, Start and accent colour follow the wallpaper |
+| Icons on the left | Optional, off unless you tick it |
+| No taskbar clock | Optional, off unless you tick it. The island shows the time while it is open |
 | Quiet | Tips, suggestions and suggested apps turned off |
 | Developer Explorer | File extensions and hidden files shown, Explorer opens at This PC, "End task" on the taskbar |
 | Clipboard | History with <kbd>Win</kbd>+<kbd>V</kbd> |
@@ -59,7 +61,7 @@ Bindu stays still during a focus timer and on battery saver. Both Bindu and the 
 - The glass reads the pixels behind it when it opens or expands, and Bindu reads the spot where it stops. They stay in memory and are never saved or sent.
 - Settings live in a table of registry values under `HKEY_CURRENT_USER`. Each original value is saved before its first change, and a second run never overwrites that backup.
 - Temp cleanup looks only in `%LOCALAPPDATA%\Temp`. A file goes only if it was both created and last changed over 7 days ago. Files in use are skipped and links to other folders are never followed.
-- Taskbar hiding and colour are Windows' own settings, so nothing has to run for them.
+- The taskbar changes are all Windows' own settings, so nothing has to run for them. Older versions of Windows 11 ignore the smaller icons.
 - The shortcut keys are ordinary Start menu shortcuts, so Windows listens for them and the app does not have to.
 - To keep the island and pet shortcuts working, the app copies itself to `%LOCALAPPDATA%\ShubhSetup`. Undo removes the copy.
 
