@@ -4,7 +4,7 @@
 
 <p align="center">One click sets up your Windows 11 laptop for focused work.<br>Gogo, a small pixel dog, looks after you while you do it.</p>
 
-<p align="center"><a href="https://github.com/shubhkashyap06/Shubh-Setup/releases/latest/download/ShubhSetup.exe"><img src="docs/download.png" width="331" alt="Download for Windows 11"></a></p>
+<p align="center"><a href="https://github.com/shubhkashyap06/Shubh-Setup/raw/main/dist/ShubhSetup.exe"><img src="docs/download.png" width="331" alt="Download for Windows 11"></a></p>
 
 <p align="center">About 165 KB. No installer, no administrator rights, nothing added to startup.</p>
 
