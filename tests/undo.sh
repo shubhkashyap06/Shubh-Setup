@@ -1,0 +1,24 @@
+#!/bin/bash
+# Checks under Wine that undo brings back every setting. Needs wine and a display (or xvfb-run).
+set -e
+cd "$(dirname "$0")/.."
+export WINEDEBUG=-all WINEPREFIX="$(mktemp -d)"
+unset "${!MALLOC_@}"
+trap 'wineserver -k 2>/dev/null || true; rm -rf "$WINEPREFIX"' EXIT
+wineboot -i >/dev/null 2>&1
+ADV='HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+val() { wine reg query "$1" /v "$2" 2>/dev/null | tr -d '\r' | awk -v n="$2" '$1==n{print $3}'; }
+is() { [ "$2" = "$3" ] && echo "ok   $1" || { echo "FAIL $1: got '$2', want '$3'"; exit 1; }; }
+wine reg add "$ADV" /v HideFileExt /t REG_DWORD /d 1 /f >/dev/null 2>&1
+wine reg add 'HKCU\Control Panel\Desktop' /v MenuShowDelay /d 400 /f >/dev/null 2>&1
+wine dist/ShubhSetup.exe /apply
+wine dist/ShubhSetup.exe /apply   # a second run must not overwrite the saved originals
+is "extensions shown" "$(val "$ADV" HideFileExt)" 0x0
+is "menus fast" "$(val 'HKCU\Control Panel\Desktop' MenuShowDelay)" 50
+is "shortcuts made" "$(find "$WINEPREFIX/" -path '*Shubh Setup*' -name '*.lnk' | wc -l)" 6
+wine dist/ShubhSetup.exe /undo
+is "extensions restored" "$(val "$ADV" HideFileExt)" 0x1
+is "menus restored" "$(val 'HKCU\Control Panel\Desktop' MenuShowDelay)" 400
+is "added value removed" "$(val "$ADV" Hidden)" ""
+is "own key removed" "$(val 'HKCU\Software\ShubhSetup' Applied)" ""
+is "no files left" "$(find "$WINEPREFIX/" -path '*Shubh*Setup*' | wc -l)" 0
