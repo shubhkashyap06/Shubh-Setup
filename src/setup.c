@@ -8,6 +8,8 @@
 #include <windows.h>
 #include <shlobj.h>
 #include <shellapi.h>
+#include <commctrl.h>
+#include <dwmapi.h>
 #include <stdio.h>
 #include <wchar.h>
 
@@ -15,11 +17,13 @@
 #define CDM L"Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager"
 #define PERS L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"
 #define APP L"Shubh Setup"
-int island(HINSTANCE h); void island_close(void);
+int live(HINSTANCE h, int mode); void live_close(void);
+void ui_start(void); void ui_pet(HDC dc, int x, int y, float s);
+void ui_button(HDC dc, const RECT *r, const wchar_t *t, int kind, UINT st, int on, float s);
 #define ROOT L"Software\\ShubhSetup"
 #define BK ROOT L"\\Backup"
 
-enum { G_SPEED, G_TASKBAR, G_QUIET, G_DEV, G_CLIP, G_DARK, G_KEYS, G_ISLAND, G_COUNT };
+enum { G_SPEED, G_TASKBAR, G_QUIET, G_DEV, G_CLIP, G_DARK, G_KEYS, G_ISLAND, G_PET, G_COUNT };
 static const wchar_t *NAMES[G_COUNT] = {
   L"Faster menus, no transparency effects",
   L"Clean taskbar (small search icon, no Task View button)",
@@ -28,7 +32,8 @@ static const wchar_t *NAMES[G_COUNT] = {
   L"Clipboard history (Win + V)",
   L"Dark mode",
   L"Shortcut keys: Ctrl+Alt+ T terminal, V VS Code, D Downloads, G GitHub, C Claude",
-  L"Dynamic island: Ctrl+Alt+I opens and closes it (runs only while open)",
+  L"Glass island: Ctrl+Alt+I opens and closes it",
+  L"Bindu the pet: Ctrl+Alt+B opens and closes it",
 };
 
 typedef struct { int g; const wchar_t *key, *name; DWORD num; const wchar_t *str; } Tweak;
@@ -97,17 +102,17 @@ static BOOL shortcut(const Link *l, const wchar_t *dir) {
   if (SUCCEEDED(h)) SHChangeNotify(SHCNE_CREATE, SHCNF_PATHW, out, 0);
   return SUCCEEDED(h);
 }
-// The island shortcut needs the program to stay put, so it points at a copy.
+// The island and pet shortcuts need the program to stay put, so it points at a copy.
 static BOOL home(wchar_t *p) {
   if (FAILED(SHGetFolderPathW(0, CSIDL_LOCAL_APPDATA, 0, 0, p))) return FALSE;
   wcscat(p, L"\\ShubhSetup"); return TRUE;
 }
-static BOOL add_island(const wchar_t *dir) {
+static BOOL add_live(const wchar_t *dir, const wchar_t *name, const wchar_t *arg, wchar_t key) {
   wchar_t me[MAX_PATH], to[MAX_PATH + 64];
   if (!GetModuleFileNameW(0, me, MAX_PATH) || !home(to)) return FALSE;
   CreateDirectoryW(to, 0); wcscat(to, L"\\ShubhSetup.exe");
-  if (_wcsicmp(me, to)) { island_close(); Sleep(200); if (!CopyFileW(me, to, FALSE)) return FALSE; }
-  Link l = {L"Island", to, L"/island", 'I'}; return shortcut(&l, dir);
+  if (_wcsicmp(me, to)) { live_close(); Sleep(200); if (!CopyFileW(me, to, FALSE)) return FALSE; }
+  Link l = {name, to, arg, key}; return shortcut(&l, dir);
 }
 static void refresh(void) {
   DWORD_PTR r; const wchar_t *a[] = {L"ImmersiveColorSet", L"TraySettings", L"Policy"};
@@ -117,13 +122,14 @@ static void refresh(void) {
 static int apply(unsigned mask) { // returns number of failures
   int bad = 0;
   for (int i = 0; i < NT; i++) if (mask >> T[i].g & 1) bad += !put(i);
-  if (mask >> G_KEYS & 1 || mask >> G_ISLAND & 1) {
+  if (mask >> G_KEYS & 7) {
     wchar_t d[MAX_PATH + 64];
     if (!folder(d)) bad++;
     else {
       CreateDirectoryW(d, 0);
       if (mask >> G_KEYS & 1) for (int i = 0; i < NL; i++) bad += !shortcut(&L_[i], d);
-      if (mask >> G_ISLAND & 1) bad += !add_island(d);
+      if (mask >> G_ISLAND & 1) bad += !add_live(d, L"Island", L"/island", 'I');
+      if (mask >> G_PET & 1) bad += !add_live(d, L"Bindu", L"/pet", 'B');
     }
   }
   DWORD one = 1; RegSetKeyValueW(HKEY_CURRENT_USER, ROOT, L"Applied", REG_DWORD, &one, 4);
@@ -143,10 +149,10 @@ static int undo(void) {
   }
   if (!bad) { RegDeleteKeyW(HKEY_CURRENT_USER, BK); RegDeleteKeyW(HKEY_CURRENT_USER, ROOT); }
   wchar_t d[MAX_PATH + 64], f[MAX_PATH * 2];
-  island_close();
+  live_close();
   if (folder(d)) {
-    for (int i = 0; i <= NL; i++) {
-      swprintf(f, MAX_PATH * 2, L"%ls\\%ls.lnk", d, i < NL ? L_[i].file : L"Island");
+    for (int i = 0; i < NL + 2; i++) {
+      swprintf(f, MAX_PATH * 2, L"%ls\\%ls.lnk", d, i < NL ? L_[i].file : i == NL ? L"Island" : L"Bindu");
       if (DeleteFileW(f)) SHChangeNotify(SHCNE_DELETE, SHCNF_PATHW, f, 0);
     }
     RemoveDirectoryW(d); // only succeeds when empty
@@ -171,30 +177,41 @@ static void done(HWND w, int bad, const wchar_t *ok) {
   MessageBoxW(w, m, APP, bad ? MB_ICONWARNING : MB_ICONINFORMATION);
   DestroyWindow(w);
 }
-// Ids: 1 the big button, 2 Esc, 3 show the choices, 4 apply only what is ticked, 5 startup apps.
-#define WST (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX)
-static HWND more; static HFONT mid; static BOOL was;
+// Ids: 1 the big button, 2 Esc, 3 show the choices, 4 apply only what is ticked, 5 startup apps, 6 island and pet.
+#define WST (WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN)
+#define SMALL 256
+#define TALL (SMALL + 4 + G_COUNT * 30 + 62)
+static HWND more; static BOOL was; static HBRUSH bg;
 static void size(HWND w, int h) {
   RECT r = {0, 0, S(610), S(h)}; AdjustWindowRect(&r, WST, FALSE);
   SetWindowPos(w, 0, 0, 0, r.right - r.left, r.bottom - r.top, SWP_NOMOVE | SWP_NOZORDER);
 }
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
   switch (m) {
-  case WM_CREATE:
+  case WM_CREATE: {
+    BOOL dark = TRUE; DwmSetWindowAttribute(w, 20, &dark, sizeof dark); // dark title bar
     was = applied();
-    mk(w, L"STATIC", APP, 0, 24, 16, 540, 36, 0, big);
+    mk(w, L"STATIC", APP, 0, 104, 28, 440, 38, 0, big);
     mk(w, L"STATIC", was ? L"Your setup is on. One click puts your old settings back."
-                         : L"By Shubh Kashyap. One click sets up the whole laptop.", 0, 24, 54, 560, 22, 0, font);
-    mk(w, L"BUTTON", was ? L"Undo everything" : L"Set up my laptop", BS_DEFPUSHBUTTON | WS_TABSTOP, 24, 90, 562, 64, 1, mid);
-    mk(w, L"BUTTON", L"Choose what changes", WS_TABSTOP, 24, 168, 200, 36, 3, font);
-    mk(w, L"BUTTON", L"Startup apps...", WS_TABSTOP, 236, 168, 150, 36, 5, font);
+                         : L"By Shubh Kashyap. One click sets up the whole laptop.", 0, 105, 66, 480, 22, 0, font);
+    mk(w, L"BUTTON", was ? L"Undo everything" : L"Set up my laptop", BS_DEFPUSHBUTTON | WS_TABSTOP, 24, 112, 562, 68, 1, font);
+    mk(w, L"BUTTON", L"Choose what changes", WS_TABSTOP, 24, 194, 196, 40, 3, font);
+    mk(w, L"BUTTON", L"Show island and Bindu", WS_TABSTOP, 230, 194, 206, 40, 6, font);
+    mk(w, L"BUTTON", L"Startup apps", WS_TABSTOP, 446, 194, 140, 40, 5, font);
     for (int i = 0; i < G_COUNT; i++) {
-      box[i] = mk(w, L"BUTTON", NAMES[i], BS_AUTOCHECKBOX | WS_TABSTOP, 24, 220 + i * 30, 562, 26, 100 + i, font);
+      box[i] = mk(w, L"BUTTON", NAMES[i], BS_AUTOCHECKBOX | WS_TABSTOP, 24, SMALL + i * 30, 562, 28, 100 + i, font);
       SendMessageW(box[i], BM_SETCHECK, BST_CHECKED, 0); ShowWindow(box[i], SW_HIDE);
     }
-    more = mk(w, L"BUTTON", L"Apply only these", WS_TABSTOP, 24, 470, 170, 36, 4, font); ShowWindow(more, SW_HIDE);
-    return 0;
-  case WM_CTLCOLORSTATIC: SetBkMode((HDC)a, TRANSPARENT); return (LRESULT)GetSysColorBrush(COLOR_WINDOW);
+    more = mk(w, L"BUTTON", L"Apply only these", WS_TABSTOP, 24, SMALL + 6 + G_COUNT * 30, 180, 40, 4, font); ShowWindow(more, SW_HIDE);
+    return 0; }
+  case WM_PAINT: { PAINTSTRUCT p; HDC d = BeginPaint(w, &p); ui_pet(d, S(22), S(18), dpi / 96.f); EndPaint(w, &p); return 0; }
+  case WM_CTLCOLORSTATIC: SetBkMode((HDC)a, TRANSPARENT); SetTextColor((HDC)a, RGB(240, 243, 255)); return (LRESULT)bg;
+  case WM_NOTIFY: {
+    NMCUSTOMDRAW *n = (NMCUSTOMDRAW *)b; if (n->hdr.code != (UINT)NM_CUSTOMDRAW) break;
+    if (n->dwDrawStage != CDDS_PREPAINT && n->dwDrawStage != CDDS_PREERASE) return CDRF_DODEFAULT;
+    wchar_t t[120]; RECT r; GetWindowTextW(n->hdr.hwndFrom, t, 120); GetClientRect(n->hdr.hwndFrom, &r); int id = (int)n->hdr.idFrom;
+    ui_button(n->hdc, &r, t, id == 1 ? 0 : id >= 100 ? 2 : 1, n->uItemState, id >= 100 && SendMessageW(n->hdr.hwndFrom, BM_GETCHECK, 0, 0) == BST_CHECKED, dpi / 96.f);
+    return CDRF_SKIPDEFAULT; }
   case WM_COMMAND:
     switch (LOWORD(a)) {
     case 1:
@@ -205,12 +222,13 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
     case 3: {
       BOOL on = !IsWindowVisible(box[0]);
       for (int i = 0; i < G_COUNT; i++) ShowWindow(box[i], on ? SW_SHOW : SW_HIDE);
-      ShowWindow(more, on ? SW_SHOW : SW_HIDE); size(w, on ? 524 : 222); break; }
+      ShowWindow(more, on ? SW_SHOW : SW_HIDE); size(w, on ? TALL : SMALL); break; }
     case 4: {
       unsigned k = 0; for (int i = 0; i < G_COUNT; i++) if (SendMessageW(box[i], BM_GETCHECK, 0, 0) == BST_CHECKED) k |= 1u << i;
       if (k) done(w, apply(k), L"Done. Your choices are applied.");
       break; }
-    case 5: ShellExecuteW(w, 0, L"ms-settings:startupapps", 0, 0, SW_SHOWNORMAL);
+    case 5: ShellExecuteW(w, 0, L"ms-settings:startupapps", 0, 0, SW_SHOWNORMAL); break;
+    case 6: { wchar_t me[MAX_PATH]; if (GetModuleFileNameW(0, me, MAX_PATH)) ShellExecuteW(w, 0, me, L"/live", 0, SW_SHOWNORMAL); }
     }
     return 0;
   case WM_DESTROY: PostQuitMessage(0); return 0;
@@ -222,16 +240,18 @@ int WINAPI wWinMain(HINSTANCE h, HINSTANCE p, LPWSTR cmd, int show) {
   if (!wcscmp(cmd, L"/apply")) return apply((1u << G_COUNT) - 1);
   if (!wcscmp(cmd, L"/undo")) return undo();
   SetProcessDPIAware();
-  if (!wcscmp(cmd, L"/island")) return island(h);
+  if (!wcscmp(cmd, L"/island")) return live(h, 1);
+  if (!wcscmp(cmd, L"/pet")) return live(h, 2);
+  if (!wcscmp(cmd, L"/live")) return live(h, 3);
+  InitCommonControls(); ui_start();
   HDC dc = GetDC(0); dpi = GetDeviceCaps(dc, LOGPIXELSY); ReleaseDC(0, dc);
   font = CreateFontW(-S(14), 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, L"Segoe UI");
-  big = CreateFontW(-S(24), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, L"Segoe UI");
-  mid = CreateFontW(-S(20), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, L"Segoe UI");
+  big = CreateFontW(-S(28), 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 5, 0, L"Segoe UI");
   WNDCLASSW c = {0}; c.lpfnWndProc = proc; c.hInstance = h; c.lpszClassName = L"ShubhSetup";
-  c.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1); c.hCursor = LoadCursor(0, IDC_ARROW); c.hIcon = LoadIcon(0, IDI_APPLICATION);
+  c.hbrBackground = bg = CreateSolidBrush(RGB(18, 23, 46)); c.hCursor = LoadCursor(0, IDC_ARROW); c.hIcon = LoadIcon(0, IDI_APPLICATION);
   RegisterClassW(&c);
   HWND w = CreateWindowW(L"ShubhSetup", APP, WST, CW_USEDEFAULT, CW_USEDEFAULT, 0, 0, 0, 0, h, 0);
-  size(w, 222);
+  size(w, SMALL);
   ShowWindow(w, show); MSG m;
   while (GetMessageW(&m, 0, 0, 0) > 0) if (!IsDialogMessageW(w, &m)) { TranslateMessage(&m); DispatchMessageW(&m); }
   CoUninitialize(); return 0;

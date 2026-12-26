@@ -1,74 +1,109 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Shubh Setup</title>
-<meta name="claude:search" content="A showcase page for a tiny Windows 11 customization app with a dynamic island. Shows a laptop with a working island demo that opens on tap, a focus timer and media buttons, plus real test screenshots of the app. Deep sea violet and teal look. Also called a product page or app preview.">
+<meta name="claude:search" content="A page for a one-click Windows 11 setup app, with a working demo and real screenshots: a liquid glass dynamic island that bends and takes the colour of the wallpaper, and a small pet that wanders the screen and opens quick buttons. Tap wallpapers to change them, tap the pet, drag it, start a focus timer. Also called a desktop pet or glass widget demo.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#160f3a;--deep:#0d0926;--ink:#f6f3ff;--dim:#c3bbe6;--hot:#ff7ac8;--ok:#50c88c}
+:root{color-scheme:dark;--ink:#fff;--acc:#7be;--bg:#0f1730}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
-h1,h2{line-height:1.05;margin:0;font-weight:800;text-wrap:balance}h1{font-size:clamp(32px,5.5vw,52px)}h2{font-size:clamp(26px,3.6vw,38px)}
-p{margin:12px 0 0;max-width:62ch;color:var(--dim)}img{display:block;max-width:100%;height:auto}
-.band{padding:clamp(28px,5vw,64px) max(5vw,16px)}.in{max-width:1100px;margin:auto}
-button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+body{margin:0;background:var(--bg);color:#f4f6ff;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none;padding:0}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-.top{text-align:center}.top p{margin-inline:auto}
-.lap{max-width:860px;margin:28px auto 0}
-.scr{container-type:inline-size;position:relative;aspect-ratio:16/10;border:clamp(6px,1.2vw,12px) solid #08070d;border-radius:18px 18px 4px 4px;overflow:hidden;background:linear-gradient(#251463,#0b3f78 60%,#0c1c4a)}
-.scr>svg{position:absolute;inset:0;width:100%;height:100%}
-.base{height:16px;margin:0 -3%;border-radius:3px 3px 16px 16px;background:linear-gradient(#b9bbc2,#6f727b)}
-.isl{--u:max(.1316cqw,.8px);position:absolute;left:50%;top:calc(8*var(--u));translate:-50%;width:calc(216*var(--u));height:calc(36*var(--u));border-radius:calc(18*var(--u));background:#0c0c0e;border:1px solid #ffffff40;overflow:hidden;transition:width .22s,height .22s,border-radius .22s;font-size:calc(14*var(--u));text-align:left;line-height:1.3}
-.isl.on{width:calc(380*var(--u));height:calc(150*var(--u));border-radius:calc(26*var(--u))}
-.pill{position:absolute;inset:0;width:100%;background:none;display:flex;align-items:center;justify-content:space-between;padding:0 calc(16*var(--u));font-size:inherit;font-weight:600}
-.pill i,.r{font-style:normal;font-weight:400;color:#a0a0a8}.run{color:var(--ok)!important}
-.full{position:absolute;inset:0;padding:calc(12*var(--u)) calc(18*var(--u));visibility:hidden;opacity:0}
-.on .full{visibility:visible;opacity:1;transition:opacity .15s .12s}.on .pill{visibility:hidden}
-.full b{font-size:calc(28*var(--u));display:block}.r{position:absolute;right:calc(20*var(--u));top:calc(20*var(--u));text-align:right}
-.ctl{position:absolute;left:calc(18*var(--u));right:calc(18*var(--u));bottom:calc(14*var(--u));display:flex;gap:calc(6*var(--u))}
-.ctl button{height:calc(40*var(--u));flex:1;border-radius:calc(12*var(--u));background:#242428;font-size:inherit;font-weight:600;padding:0;display:grid;place-items:center}
-.ctl button:hover{background:#3e3e44}.ctl #foc{flex:3}.ctl svg{width:calc(18*var(--u));fill:currentColor}
-.go{margin-top:22px;min-height:48px;padding:0 24px;border-radius:24px;background:var(--hot);color:#2a0620;font-weight:800}
-.note{font-size:14px;margin-top:10px!important}
+#desk{position:relative;height:min(86vh,760px);min-height:560px;overflow:hidden;color:var(--ink);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#wall{position:absolute;inset:0;width:100%;height:100%}
+#isl{position:absolute;left:50%;top:14px;width:216px;height:44px;transform:translateX(-50%);border-radius:22px;filter:drop-shadow(0 10px 18px #0005)}
+#isl canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+#pill{position:absolute;inset:0;width:100%;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-weight:600;font-size:15px}
+#full{position:absolute;inset:0;padding:14px 20px;visibility:hidden}#isl.on #full{visibility:visible}#isl.on #pill{visibility:hidden}
+#full b{font-size:30px;line-height:1.1;display:block}#full small{font-size:14px}#st{position:absolute;right:20px;top:18px;text-align:right;font-size:14px}
+.ctl{position:absolute;left:16px;right:16px;bottom:14px;display:flex;gap:6px}.ctl button{flex:1;height:44px;border-radius:22px;background:color-mix(in srgb,var(--ink) 16%,transparent);display:grid;place-items:center;font-weight:600;font-size:15px}
+.ctl #foc{flex:3;background:var(--acc);color:var(--on)}svg{display:block;fill:currentColor}
+#pet{position:absolute;left:0;top:0;width:72px;height:72px;touch-action:none;cursor:grab;z-index:3}#pet svg{width:72px;height:72px;overflow:visible}
+#pet .b{transform-origin:36px 64px}#pet.walk .b{animation:hop .34s ease-in-out infinite alternate}#pet.nap .b{animation:br 2.6s ease-in-out infinite alternate}
+#pet.nap .o,#pet:not(.nap) .z{display:none}
+@keyframes hop{to{transform:translateY(-9px) scale(.96,1.05)}}@keyframes br{to{transform:scale(1.05,.94)}}
+#menu button{position:absolute;width:60px;height:60px;margin:-30px;border-radius:50%;z-index:4;background:color-mix(in srgb,var(--tint) 34%,transparent);backdrop-filter:blur(9px) saturate(1.6);-webkit-backdrop-filter:blur(9px) saturate(1.6);box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 1px #fff4,inset 0 0 0 1px #ffffff38,0 6px 14px #0003;font-size:13px;font-weight:600;transition:scale .18s}
+#menu button:hover{scale:1.08}
+#dock{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:10px;z-index:2}
+#dock button{width:52px;height:44px;border-radius:14px;border:2px solid #fff8;overflow:hidden}#dock [aria-pressed=true]{border:3px solid #fff;box-shadow:0 0 0 2px #0007}
+#say{position:absolute;left:16px;right:16px;bottom:70px;margin:0;text-align:center;font-size:15px;font-weight:600;z-index:2;pointer-events:none}
 </style>
-<section class="band top"><div class="in"><h1>Shubh Setup</h1>
-<p>A 110 KB app for Windows 11: a cleaner, faster setup, and a dynamic island that runs only while it is open. By Shubh Kashyap.</p>
-<div class="lap"><div class="scr">
-<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#ff9ad8"/><stop offset="1" stop-color="#7b4dff"/></linearGradient><linearGradient id="b" x2="0" y2="1"><stop stop-color="#5be0e6"/><stop offset="1" stop-color="#2a6fd6"/></linearGradient></defs>
-<path d="M0 0h260L120 500H0zM430 0h110l90 500H470z" fill="#fff" opacity=".05"/>
-<g id="j"><path d="M250 330c0-90 62-140 150-140s150 50 150 140c-25 18-50-8-75 8s-50 12-75 0-50 10-75 0-50 12-75-8z" fill="url(#a)"/><path d="M285 300c8-50 45-85 100-90-40 20-65 50-70 95z" fill="#fff" opacity=".35"/><g fill="none" stroke="#ffb3e2" stroke-width="7" stroke-linecap="round" opacity=".75"><path d="M320 345c-20 50 20 80-5 150M370 345c15 55-20 90 5 150M425 345c-15 55 25 85 0 150M480 345c20 50-20 90 10 150"/></g></g>
-<use href="#j" transform="translate(20 205) scale(.32)" opacity=".7"/><use href="#j" transform="translate(585 150) scale(.42)" opacity=".8"/>
-<path d="M0 500v-70c70-40 120 10 190-15s90 30 170 40 150-50 240-20 130-30 200-5v70z" fill="#0a1238"/><g fill="url(#b)"><path d="M40 500c0-60-25-70-15-110 25 30 35 60 30 110zM690 500c-5-70 30-80 25-125 25 40 15 80 5 125zM740 500c0-45 25-50 25-85 15 35 5 60-5 85z"/></g></svg>
-<div class="isl" id="isl"><button class="pill" id="pill" aria-label="Expand the island"><span class="tm"></span><i id="mini">82%</i></button>
-<div class="full"><b class="tm"></b><span class="r" style="position:static" id="dt"></span><div class="r">Battery 82%<br>RAM 41%</div>
-<div class="ctl"><button aria-label="Previous" data-m><svg viewBox="0 0 18 18"><path d="M3 3h2v12H3zM15 3v12L6 9z"/></svg></button><button aria-label="Play or pause" data-m><svg viewBox="0 0 18 18"><path d="M1 3l8 6-8 6zM11 3h2v12h-2zM15 3h2v12h-2z"/></svg></button><button aria-label="Next" data-m><svg viewBox="0 0 18 18"><path d="M3 3l9 6-9 6zM13 3h2v12h-2z"/></svg></button><button id="foc">Focus 25 min</button><button id="cls" aria-label="Close the island"><svg viewBox="0 0 18 18"><path d="M4 2.6 9 7.6l5-5L15.4 4l-5 5 5 5-1.4 1.4-5-5-5 5L2.6 14l5-5-5-5z"/></svg></button></div></div></div>
-</div><div class="base"></div></div>
-<button class="go" id="go">Ctrl + Alt + I: close island</button>
-<p class="note" id="say" role="status">Tap the pill to expand it. This is a demo: battery and RAM are sample values, and the wallpaper is only an illustration.</p>
-</div></section>
-<style>.app{background:#ff7ac8;color:#2a0620}.app p{color:#4d1239}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(24px,4vw,56px);align-items:center}.app img{border-radius:12px;box-shadow:0 18px 0 -8px #c74793;width:100%}</style>
-<section class="band app"><div class="in two"><div><h2>One click, whole setup</h2><p>Press Set up my laptop. The app changes the settings, then closes. Open it again and the same button puts your old settings back.</p><p>Want only some of it? Choose what changes shows every option.</p><p>Nothing is added to startup.</p></div><img src="shot-choices.png" width="610" height="524" alt="App window with a large Set up my laptop button, and eight ticked options under Choose what changes"></div></section>
-<style>.shots{background:var(--deep)}.shots figure{margin:0}.shots .f{background:#000;border-radius:16px;min-height:200px;display:grid;place-items:center;padding:12px}figcaption{margin-top:12px;color:var(--dim)}.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:24px;margin-top:40px}.nums b{display:block;font-size:40px;line-height:1.1;color:var(--hot)}</style>
-<section class="band shots"><div class="in"><h2>The real island, from a test run</h2><div class="two" style="margin-top:28px">
-<figure><div class="f"><img src="shot-pill.png" width="400" height="60" alt="Small black pill showing 8:30 PM and 24:57 in green"></div><figcaption>Small: time and the running focus timer</figcaption></figure>
-<figure><div class="f"><img src="shot-open.png" width="400" height="170" alt="Expanded island with time, date, RAM, music buttons and a Stop 24:58 button"></div><figcaption>Expanded: date, RAM, music and focus controls</figcaption></figure></div>
-<div class="nums"><div><b>110 KB</b>app size</div><div><b>17 MB</b>RAM while the island is open</div><div><b>0 MB</b>RAM when it is closed</div></div>
-<p>Screenshots and the 17 MB figure come from a Windows emulator, not a real laptop, so fonts will look a little different. The emulator has no battery, so none is shown.</p></div></section>
+<main id="desk"><canvas id="wall" aria-hidden="true"></canvas>
+<div id="isl"><canvas id="gl" aria-hidden="true"></canvas><button id="pill" aria-label="Expand the island"><span class="tm"></span><span id="mini">82%</span></button>
+<div id="full"><b class="tm"></b><small id="dt"></small><div id="st">Battery 82%<br>RAM 41%</div><div class="ctl"><button data-s="On the laptop: previous song" aria-label="Previous"><svg width="18" viewBox="0 0 18 18"><path d="M3 3h2v12H3zM15 3v12L6 9z"/></svg></button><button data-s="On the laptop: play or pause" aria-label="Play or pause"><svg width="18" viewBox="0 0 18 18"><path d="M1 3l8 6-8 6zM11 3h2v12h-2zM15 3h2v12h-2z"/></svg></button><button data-s="On the laptop: next song" aria-label="Next"><svg width="18" viewBox="0 0 18 18"><path d="M3 3l9 6-9 6zM13 3h2v12h-2z"/></svg></button><button id="foc">Focus 25 min</button></div></div></div>
+<button id="pet" class="nap" aria-label="Bindu the pet: open quick buttons" aria-expanded="false"><svg viewBox="0 0 72 72" aria-hidden="true"><ellipse cx="36" cy="67" rx="21" ry="4" fill="#0004"/><g class="b"><path d="M20 24C15 12 17 6 21 7c5 1 9 7 11 12zM52 24c5-12 3-18-1-17-5 1-9 7-11 12z" fill="var(--pet2)"/><path d="M36 15c17 0 26 14 26 29 0 14-11 21-26 21S10 58 10 44c0-15 9-29 26-29z" fill="var(--pet)"/><path d="M36 38c10 0 16 7 16 14s-7 11-16 11-16-4-16-11 6-14 16-14z" fill="#fff" opacity=".55"/><path d="M18 34c2-8 7-13 14-14-6 4-9 9-10 15z" fill="#fff" opacity=".6"/><g class="o"><circle cx="27" cy="38" r="4.6" fill="#1b1430"/><circle cx="45" cy="38" r="4.6" fill="#1b1430"/><circle cx="28.6" cy="36.3" r="1.6" fill="#fff"/><circle cx="46.6" cy="36.3" r="1.6" fill="#fff"/></g><g class="z" fill="none" stroke="#1b1430" stroke-width="2.4" stroke-linecap="round"><path d="M23 38q4 4 8 0M41 38q4 4 8 0"/></g><path d="M33 45q3 3 6 0" fill="none" stroke="#1b1430" stroke-width="2.2" stroke-linecap="round"/><circle cx="20" cy="45" r="3.4" fill="#ff6f91" opacity=".6"/><circle cx="52" cy="45" r="3.4" fill="#ff6f91" opacity=".6"/><ellipse cx="26" cy="64" rx="6" ry="3.6" fill="var(--pet2)"/><ellipse cx="46" cy="64" rx="6" ry="3.6" fill="var(--pet2)"/></g></svg></button>
+<div id="menu"></div><p id="say" role="status">Tap Bindu, the pet. Tap the island. Change the wallpaper.</p><div id="dock"></div></main>
+<style>.info{padding:clamp(28px,5vw,60px) max(5vw,16px)}.info>div{max-width:1000px;margin:auto}h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 28px;text-wrap:balance}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:28px}h2{font-size:21px;margin:0 0 6px}.g p,.n{margin:0;color:#c5cce6}.n{margin-top:32px;font-size:15px}</style>
+<section class="info"><div><h1>One click sets up the laptop. Bindu moves in.</h1><p class="n" style="margin:-14px 0 28px;max-width:60ch;font-size:17px">Shubh Setup is a 139 KB app for Windows 11 by Shubh Kashyap. It applies a clean, focused setup and can undo all of it. The glass island and the pet run only while you have them open, and nothing is added to startup.</p><div class="g">
+<div><h2>Glass that bends</h2><p>The edges bend the wallpaper behind them, like a lens. It looks behind itself when it opens or expands, and rests in between.</p></div>
+<div><h2>Colour from your wallpaper</h2><p>The tint, focus button, pet and text all follow what is behind the island. Text turns dark on bright wallpapers.</p></div>
+<div><h2>A pet with a job</h2><p>Bindu takes a short walk, then naps at the edge of the screen. It stays still while you focus or save battery, and hides in full-screen games.</p></div></div>
+<p class="n">The desktop above is a browser demo with sample battery and RAM values.</p></div></section>
+<style>.real{background:#0c1022}.real figure{margin:0}.real img{display:block;width:100%;height:auto;border-radius:12px}figcaption{margin-top:10px;color:#c5cce6}.real h2{font-size:clamp(26px,4vw,38px);line-height:1.1;margin:0 0 24px}.real .g{grid-template-columns:1fr}.real .g h2{font-size:21px;margin:0 0 6px}.sh{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;align-items:start}</style>
+<section class="info real"><div><h2>The real app, running</h2><div class="sh">
+<figure><img src="desktop-sea.jpg" width="1280" height="800" alt="Dark glass island expanded at the top of a violet and blue desktop, and a yellow pet with six quick buttons around it"><figcaption>On a dark wallpaper: dark glass, white text, yellow Bindu</figcaption></figure>
+<figure><img src="desktop-hills.jpg" width="1280" height="800" alt="Light glass island with dark text on a pale green desktop, and a violet pet with six quick buttons"><figcaption>On a bright wallpaper: light glass, dark text, violet Bindu</figcaption></figure>
+<figure><img src="setup.png" width="911" height="888" alt="Setup window with a yellow Set up my laptop button and nine ticked options"><figcaption>The setup window, with Choose what changes open</figcaption></figure>
+<div class="g"><div><h2>Shortcut keys</h2><p>Ctrl+Alt+I opens or closes the island. Ctrl+Alt+B does the same for Bindu.</p></div><div><h2>What it costs</h2><p>About 19 MB of memory with both open, and no measurable processor time while Bindu naps. Closed, it uses nothing.</p></div><div><h2>Where it was tested</h2><p>In a Windows emulator, which has no battery to show. A real Windows 11 laptop is still to come.</p></div></div>
+</div></div></section>
 <script>{
-const $=i=>document.getElementById(i),I=$('isl');let end=0;
+const $=i=>document.getElementById(i),D=$('desk'),I=$('isl'),wc=$('wall'),gc=$('gl'),P=$('pet'),M=$('menu');
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const W=[['Sea',['#2a1670','#0c4a86','#0b1c4c'],'#ff8fd6','#7a5cff'],['Sunset',['#ffb25e','#f0567a','#5a2a7a'],'#ffe49a','#7d2f6e'],['Hills',['#bfe6f7','#e9f6e4','#7dbd72'],'#fff6b8','#3d8a55'],['Night',['#05070f','#101a36','#1b2850'],'#dfe6ff','#26386e']];
+let cur=0,w=0,h=0,data=null,open=0,want=0,end=0,menu=false,on=true;
 const say=t=>$('say').textContent=t;
-const open=o=>{I.classList.toggle('on',o)};
-const tick=()=>{const d=new Date();document.querySelectorAll('.tm').forEach(e=>e.textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));
-$('dt').textContent=d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
-const l=Math.max(0,Math.ceil((end-d)/1000));if(end&&!l){end=0;say('Focus done.')}
-const c=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');$('foc').textContent=l?'Stop '+c:'Focus 25 min';$('foc').className=l?'run':'';$('mini').textContent=l?c:'82%';$('mini').className=l?'run':''};
-const show=v=>{I.hidden=!v;I.style.display=v?'':'none';open(false);$('go').textContent='Ctrl + Alt + I: '+(v?'close':'open')+' island'};
-$('pill').onclick=()=>open(true);
-I.addEventListener('pointerenter',e=>e.pointerType==='mouse'&&open(true));I.addEventListener('pointerleave',e=>e.pointerType==='mouse'&&open(false));
-document.addEventListener('click',e=>{if(!I.contains(e.target))open(false)});
-$('foc').onclick=()=>{end=end?0:Date.now()+15e5;tick()};
-$('cls').onclick=()=>{end=0;tick();show(false);say('Island closed, so it uses no RAM.')};
-$('go').onclick=e=>{e.stopPropagation();const v=I.hidden;if(!v){end=0;tick()}show(v);say(v?'Island open. Tap the pill to expand it.':'Island closed, so it uses no RAM.')};
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>say('On the laptop, this controls the music that is playing.'));
-tick();setInterval(tick,1000);
+function paint(x,w,h,k){const[,c,a,b]=W[k],g=x.createLinearGradient(0,0,0,h);c.forEach((s,i)=>g.addColorStop(i/2,s));x.fillStyle=g;x.fillRect(0,0,w,h);
+ const u=Math.max(w,h*1.2);
+ const sun=(cx,cy,r)=>{const q=x.createLinearGradient(0,cy-r,0,cy+r);q.addColorStop(0,a);q.addColorStop(1,b);x.fillStyle=q;x.beginPath();x.arc(cx,cy,r,0,7);x.fill()};
+ sun(w*.5+70,70,u*.09);x.globalAlpha=.55;sun(w*.12,h*.3,u*.05);sun(w*.9,h*.42,u*.07);x.globalAlpha=1;
+ if(k==3){x.fillStyle='#fff';for(let i=0;i<90;i++){x.globalAlpha=.3+(i%5)/8;x.fillRect(i*197.3%w,i*83.7%(h*.7),2,2)}x.globalAlpha=1}
+ [[.62,.05,.55],[.74,.06,.75],[.86,.04,1]].forEach(([y,m,o],i)=>{x.globalAlpha=o;x.fillStyle=i==2?c[k==2?2:(k==1?2:0)]:b;x.beginPath();x.moveTo(0,h);for(let p=0;p<=w+8;p+=8)x.lineTo(p,h*(y+m*Math.sin(p/u*(5+i*2)+i*2+k)));x.lineTo(w,h);x.fill()});x.globalAlpha=1}
+function wall(){w=D.clientWidth;h=D.clientHeight;wc.width=w;wc.height=h;const x=wc.getContext('2d');paint(x,w,h,cur);
+ const s=document.createElement('canvas');s.width=w;s.height=h;const y=s.getContext('2d',{willReadFrequently:true});let t=wc;for(const f of[2,4,8,16,8,4,2]){const q=document.createElement('canvas');q.width=Math.ceil(w/f);q.height=Math.ceil(h/f);const z=q.getContext('2d');z.imageSmoothingQuality='high';z.drawImage(t,0,0,q.width,q.height);t=q}y.imageSmoothingQuality='high';y.drawImage(t,0,0,w,h);data=y.getImageData(0,0,w,Math.min(h,260));glass()}
+const hsl=(r,g,b)=>{const m=Math.max(r,g,b),n=Math.min(r,g,b),d=m-n;return d?(m==r?(g-b)/d%6:m==g?(b-r)/d+2:(r-g)/d+4)*60:220};
+function glass(){const e=open<.5?2*open*open:1-(2-2*open)**2/2,gw=Math.round(216+(Math.min(384,w-24)-216)*e),gh=Math.round(44+(158-44)*e),R=22+8*e;
+ I.style.width=gw+'px';I.style.height=gh+'px';I.style.borderRadius=R+'px';gc.width=gw;gc.height=gh;
+ const x=gc.getContext('2d'),o=x.createImageData(gw,gh),s=data.data,sw=data.width,sh=data.height,x0=Math.round((w-gw)/2),y0=14;let ar=0,ag=0,ab=0,n=0;
+ for(let j=0;j<gh;j+=4)for(let i=0;i<gw;i+=4){const q=((y0+j)*sw+x0+i)*4;ar+=s[q];ag+=s[q+1];ab+=s[q+2];n++}
+ ar/=n;ag/=n;ab/=n;const lum=(.299*ar+.587*ag+.114*ab)/255,lt=lum>.56,t=lt?255:12,mx=lt?.34:.3,E=18;
+ for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const px=i+.5-gw/2,py=j+.5-gh/2,qx=Math.abs(px)-gw/2+R,qy=Math.abs(py)-gh/2+R;let d,nx=0,ny=0;
+  if(qx>0&&qy>0){const l=Math.hypot(qx,qy);d=R-l;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py)}else if(qx>qy){d=R-qx;nx=Math.sign(px)}else{d=R-qy;ny=Math.sign(py)}
+  const k=(j*gw+i)*4;if(d<=0)continue;const v=d<E?(1-d/E)**2:0,sx=Math.min(sw-1,Math.max(0,Math.round(x0+i-nx*v*46))),sy=Math.min(sh-1,Math.max(0,Math.round(y0+j-ny*v*46))),q=(sy*sw+sx)*4;
+  const rim=d<2.2?(.25+.6*Math.abs(nx*.5+ny*.86))*(1-d/2.6):0,sh2=v*.12;
+  for(let c=0;c<3;c++){let z=s[q+c]*(1-mx)+t*mx;z=z*(1+(lt?0:sh2*2));o.data[k+c]=z+(255-z)*rim}o.data[k+3]=Math.min(1,d)*255}
+ x.putImageData(o,0,0);
+ const H=(hsl(ar,ag,ab)+360)%360,r=document.documentElement.style,sat=Math.max(ar,ag,ab)-Math.min(ar,ag,ab)<14?25:70;
+ r.setProperty('--ink',lt?'#101424':'#fff');r.setProperty('--tint',lt?'#fff':`hsl(${H} 50% 22%)`);
+ r.setProperty('--acc',lt?`hsl(${H} ${sat}% 28%)`:`hsl(${H} ${sat+15}% 78%)`);r.setProperty('--on',lt?'#fff':'#101424');
+ r.setProperty('--pet',`hsl(${(H+150)%360} 80% 74%)`);r.setProperty('--pet2',`hsl(${(H+150)%360} 62% 56%)`);
+ r.setProperty('--bg',`hsl(${H} 42% 12%)`);$('say').style.color=[ '#fff','#fff','#0d2414','#fff'][cur];I.classList.toggle('on',open>.6)}
+let raf=0;function grow(v){want=v;if(calm){open=v;glass();return}cancelAnimationFrame(raf);const f=()=>{open+=Math.sign(want-open)*.09;if(Math.abs(want-open)<.09)open=want;glass();if(open!=want)raf=requestAnimationFrame(f)};f()}
+$('pill').onclick=e=>{e.stopPropagation();grow(1);$('foc').focus({preventScroll:true})};
+document.addEventListener('click',e=>{if(!I.contains(e.target)&&want)grow(0);if(menu&&!P.contains(e.target)&&!M.contains(e.target))show(false)});
+// Pet
+let p={x:0,y:0},nap=0;const put=()=>P.style.transform=`translate(${p.x}px,${p.y}px)`;
+const cl=(v,a,b)=>Math.min(Math.max(v,a),Math.max(a,b));
+let walk=0;function go(tx,ty,done){cancelAnimationFrame(walk);clearTimeout(nap);if(calm){p={x:tx,y:ty};put();done&&done();return}P.className='walk';P.firstChild.style.transform=tx<p.x?'scaleX(-1)':'';let last=0;
+ const f=t=>{const dt=Math.min(40,t-(last||t));last=t;const dx=tx-p.x,dy=ty-p.y,l=Math.hypot(dx,dy),s=dt*(done?.6:.09);if(l<=s+.5){p={x:tx,y:ty};put();P.className=menu?'':'nap';done?done():rest();return}p.x+=dx/l*s;p.y+=dy/l*s;put();walk=requestAnimationFrame(f)};walk=requestAnimationFrame(f)}
+function rest(){clearTimeout(nap);if(!calm)nap=setTimeout(()=>{if(document.hidden||menu||drag)return rest();go(12+Math.random()*(w-96),200+Math.random()*(h-390))},3500+Math.random()*3500)}
+const Q=[['Code','Would open VS Code'],['Term','Would open Terminal'],['Note','Would open a quick note'],['Focus','focus'],['GitHub','Would open GitHub'],['Claude','Would open Claude']];
+function show(v){menu=v;P.setAttribute('aria-expanded',v);M.innerHTML='';if(!v){P.className='nap';rest();return}
+ go(cl(p.x,88,w-160),cl(p.y,250,h-270),()=>{if(!menu)return;P.className='';M.innerHTML=Q.map(([n],i)=>{const a=(i*60-90)*Math.PI/180;return`<button data-i="${i}" style="left:${p.x+36+Math.cos(a)*88}px;top:${p.y+38+Math.sin(a)*88}px">${n}</button>`}).join('');say('Pick a quick button.')})}
+M.onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=Q[b.dataset.i][1];if(t=='focus'){focus()}else say(t+' on the laptop.');show(false);P.focus({preventScroll:true})};
+let drag=null,moved=false;
+P.onpointerdown=e=>{drag={x:e.clientX-p.x,y:e.clientY-p.y,a:e.clientX,b:e.clientY};moved=false;cancelAnimationFrame(walk);P.setPointerCapture(e.pointerId)};
+P.onpointermove=e=>{if(!drag)return;if(!moved&&Math.hypot(e.clientX-drag.a,e.clientY-drag.b)<7)return;if(!moved){moved=true;if(menu)show(false);clearTimeout(nap);P.className=''}p={x:cl(e.clientX-drag.x,0,w-72),y:cl(e.clientY-drag.y,60,h-140)};put()};
+P.onpointerup=P.onpointercancel=()=>{drag=null;if(moved){P.className='nap';rest()}};
+P.onclick=e=>{e.stopPropagation();if(moved){moved=false;return}if(want)grow(0);show(!menu)};
+// Clock
+function tick(){const d=new Date(),l=end?Math.max(0,Math.ceil((end-d)/1000)):0;if(end&&!l){end=0;say('Focus done. Take a break.')}const c=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');
+ document.querySelectorAll('.tm').forEach(e=>e.textContent=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}));$('dt').textContent=d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});$('mini').textContent=l?c:'82%';$('foc').textContent=l?'Stop '+c:'Focus 25 min'}
+function focus(){end=end?0:Date.now()+15e5;tick();say(end?'Focus started. The island counts down.':'Focus stopped.')}
+$('foc').onclick=focus;document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>say(b.dataset.s+'.'));
+// Wallpapers
+$('dock').innerHTML=W.map((v,i)=>`<button data-i="${i}" aria-label="${v[0]} wallpaper" aria-pressed="${!i}" style="background:linear-gradient(${v[1].join()})"></button>`).join('');
+$('dock').onclick=e=>{const b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;[...$('dock').children].forEach((c,i)=>c.setAttribute('aria-pressed',i==cur));wall();say(W[cur][0]+': the glass, text and pet changed colour.')};
+wall();p={x:w*.5-36,y:h*.5};put();tick();setInterval(tick,1000);rest();
+const ro=new ResizeObserver(()=>{if(D.clientWidth!=w||D.clientHeight!=h){wall();p={x:cl(p.x,0,w-72),y:cl(p.y,60,h-140)};put();if(menu)show(false)}});ro.observe(D);
 }</script></body></html>

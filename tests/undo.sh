@@ -15,7 +15,7 @@ wine dist/ShubhSetup.exe /apply
 wine dist/ShubhSetup.exe /apply   # a second run must not overwrite the saved originals
 is "extensions shown" "$(val "$ADV" HideFileExt)" 0x0
 is "menus fast" "$(val 'HKCU\Control Panel\Desktop' MenuShowDelay)" 50
-is "shortcuts made" "$(find "$WINEPREFIX/" -path '*Shubh Setup*' -name '*.lnk' | wc -l)" 6
+is "shortcuts made" "$(find "$WINEPREFIX/" -path '*Shubh Setup*' -name '*.lnk' | wc -l)" 7
 wine dist/ShubhSetup.exe /undo
 is "extensions restored" "$(val "$ADV" HideFileExt)" 0x1
 is "menus restored" "$(val 'HKCU\Control Panel\Desktop' MenuShowDelay)" 400
