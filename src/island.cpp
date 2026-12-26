@@ -56,7 +56,7 @@ static void next() {
 void focus_toggle() {
   bool start = !focusing(); focusEnd = start ? GetTickCount64() + 25 * 60 * 1000 : 0; flashEnd = 0;
   if (!islandW) { if (start) island_toggle(); return; }
-  island_draw(); next();
+  island_draw(); next(); if (!start) dog_focus_end(false);
 }
 static void key(WORD k) { INPUT i[2] = {}; i[0].type = i[1].type = INPUT_KEYBOARD; i[0].ki.wVk = i[1].ki.wVk = k; i[1].ki.dwFlags = KEYEVENTF_KEYUP; SendInput(2, i, sizeof(INPUT)); }
 static int hit(LPARAM l) {
@@ -79,7 +79,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
   case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
   case WM_TIMER:
     if (a == 2) { open_ += want ? .09f : -.09f; if (open_ >= 1 || open_ <= 0) { open_ = open_ >= 1 ? 1 : 0; KillTimer(w, 2); } island_draw(); return 0; }
-    if (focusEnd && !left()) { focusEnd = 0; flashEnd = GetTickCount64() + 10000; MessageBeep(MB_ICONINFORMATION); }
+    if (focusEnd && !left()) { focusEnd = 0; flashEnd = GetTickCount64() + 10000; MessageBeep(MB_ICONINFORMATION); dog_focus_end(true); }
     if (flashEnd && flashEnd <= GetTickCount64()) flashEnd = 0;
     island_draw(); next(); return 0;
   case WM_SETTINGCHANGE: if (a != SPI_SETDESKWALLPAPER) break; // fall through

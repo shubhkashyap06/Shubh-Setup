@@ -1,5 +1,6 @@
-// The host of the island and the pet, and the liquid glass both are made of.
+// The host of the island and the dog, and the liquid glass they use.
 #include "live.h"
+#include "engine.h"
 #include <dwmapi.h>
 #ifndef WDA_EXCLUDEFROMCAPTURE
 #define WDA_EXCLUDEFROMCAPTURE 0x11
@@ -27,7 +28,7 @@ static void blur_line(DWORD *p, int n, int step, int r, DWORD *t) {
 // Copy what is behind our own windows. They are left out of the copy for that moment only, so the
 // user's own screenshots still show them. The pixels stay in memory and are never saved or sent.
 bool grab(Shot &s, int x, int y, int w, int h, bool force) {
-  HWND own[] = {islandW, petW, menuW}; bool ok = true, any = false; RECT q = {x, y, x + w, y + h}, r, o;
+  HWND own[] = {islandW, dogW, menuW, sayW}; bool ok = true, any = false; RECT q = {x, y, x + w, y + h}, r, o;
   for (HWND k : own) if (k && IsWindowVisible(k) && GetWindowRect(k, &r) && IntersectRect(&o, &r, &q)) { any = true; ok &= SetWindowDisplayAffinity(k, WDA_EXCLUDEFROMCAPTURE) != 0; }
   if (any && ok) { DwmFlush(); DwmFlush(); }
   bool did = false;
@@ -64,9 +65,9 @@ Look look(const Shot &s, int x, int y, int w, int h) {
   return l;
 }
 // A rounded pane. Near its edge it looks further inwards, which bends the picture like a lens does.
-void glass(Canvas &c, int x, int y, int w, int h, float r, const Shot &s, int sx, int sy, const Look &l) {
+void glass(Canvas &c, int x, int y, int w, int h, float r, const Shot &s, int sx, int sy, const Look &l, float strong) {
   if (!c.bits || !s.p) return;
-  const float E = 17 * sc, bend = 40 * sc, mix = l.light ? .46f : .42f, tint = l.light ? 255.f : 10.f, line = 1.6f * sc;
+  const float E = 17 * sc, bend = 40 * sc, mix = strong > 0 ? strong : l.light ? .46f : .42f, tint = l.light ? 255.f : 10.f, line = 1.6f * sc;
   for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
     float ax = i + .5f - w / 2.f, ay = j + .5f - h / 2.f, qx = fabsf(ax) - w / 2.f + r, qy = fabsf(ay) - h / 2.f + r, d, nx = 0, ny = 0;
     if (qx > 0 && qy > 0) { float m = sqrtf(qx * qx + qy * qy); d = r - m; nx = qx / m * (ax < 0 ? -1 : 1); ny = qy / m * (ay < 0 ? -1 : 1); }
@@ -79,18 +80,21 @@ void glass(Canvas &c, int x, int y, int w, int h, float r, const Shot &s, int sx
     c.bits[(y + j) * c.w + x + i] = o | (DWORD)(a * 255) << 24;
   }
 }
-void push(HWND w, int x, int y, Canvas &c) {
-  POINT at = {x, y}, z = {0, 0}; SIZE si = {c.w, c.h}; BLENDFUNCTION bf = {AC_SRC_OVER, 0, 255, AC_SRC_ALPHA};
+void push(HWND w, int x, int y, Canvas &c, BYTE alpha) {
+  POINT at = {x, y}, z = {0, 0}; SIZE si = {c.w, c.h}; BLENDFUNCTION bf = {AC_SRC_OVER, 0, alpha, AC_SRC_ALPHA};
   UpdateLayeredWindow(w, 0, &at, &si, c.dc, &z, 0, &bf, ULW_ALPHA);
 }
 void rr(GraphicsPath &p, float x, float y, float w, float h, float r) {
   float d = r * 2; p.AddArc(x, y, d, d, 180, 90); p.AddArc(x + w - d, y, d, d, 270, 90);
   p.AddArc(x + w - d, y + h - d, d, d, 0, 90); p.AddArc(x, y + h - d, d, d, 90, 90); p.CloseFigure();
 }
-void text(Graphics &g, const wchar_t *s, float size, int style, Color c, RectF r, StringAlignment al) {
-  FontFamily ff(L"Segoe UI"); const FontFamily *f = ff.IsAvailable() ? &ff : FontFamily::GenericSansSerif();
-  Font fo(f, size, style, UnitPixel); StringFormat sf(StringFormatFlagsNoWrap);
+static const FontFamily *family() { static FontFamily *f = new FontFamily(L"Segoe UI"); return f->IsAvailable() ? f : FontFamily::GenericSansSerif(); }
+void text(Graphics &g, const wchar_t *s, float size, int style, Color c, RectF r, StringAlignment al, bool wrap) {
+  Font fo(family(), size, style, UnitPixel); StringFormat sf(wrap ? 0 : StringFormatFlagsNoWrap);
   sf.SetAlignment(al); sf.SetLineAlignment(StringAlignmentCenter); SolidBrush b(c); g.DrawString(s, -1, &fo, r, &sf, &b);
+}
+float text_width(const wchar_t *s, float size, int style) {
+  HDC d = CreateCompatibleDC(0); float w; { Graphics g(d); Font f(family(), size, style, UnitPixel); RectF r; g.MeasureString(s, -1, &f, PointF(0, 0), &r); w = r.Width; } DeleteDC(d); return w;
 }
 HWND layer(const wchar_t *cls, WNDPROC p, const wchar_t *title) {
   WNDCLASSW c = {}; c.lpfnWndProc = p; c.hInstance = inst; c.lpszClassName = cls; c.hCursor = LoadCursor(0, IDC_ARROW); RegisterClassW(&c);
@@ -101,14 +105,13 @@ void open_app(const wchar_t *file, const wchar_t *args, const wchar_t *name) {
   if ((INT_PTR)ShellExecuteW(0, L"open", f, args, 0, SW_SHOWNORMAL) > 32) return;
   swprintf(m, 200, L"%ls could not be opened. Is it installed?", name); MessageBoxW(0, m, L"Shubh Setup", MB_ICONINFORMATION | MB_TOPMOST);
 }
-void closed() { if (!islandW && !petW && host) DestroyWindow(host); }
+void closed() { if (!islandW && !dogW && host) DestroyWindow(host); }
 
 // Step aside for full-screen games, videos and slides.
 static void hide(bool on) {
   if (on == hidden) return;
-  hidden = on; pet_menu(false);
-  for (HWND w : {islandW, petW}) if (w) ShowWindow(w, on ? SW_HIDE : SW_SHOWNOACTIVATE);
-  if (!on) { if (islandW) island_draw(); if (petW) pet_wake(); }
+  hidden = on; if (islandW) { ShowWindow(islandW, on ? SW_HIDE : SW_SHOWNOACTIVATE); if (!on) island_draw(); }
+  dog_hidden(on);
 }
 static bool full() {
   HWND f = GetForegroundWindow(); wchar_t c[64] = L""; RECT r; MONITORINFO m = {sizeof m};
@@ -118,28 +121,30 @@ static bool full() {
   return r.left <= m.rcMonitor.left && r.top <= m.rcMonitor.top && r.right >= m.rcMonitor.right && r.bottom >= m.rcMonitor.bottom;
 }
 static void CALLBACK front(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD) { hide(full()); }
-static void toggle(int mode) { if (mode & 1) island_toggle(); if (mode & 2) pet_toggle(); closed(); }
+static void toggle(int mode) { if (mode & 1) island_toggle(); if (mode & 2) dog_toggle(); closed(); }
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
   APPBARDATA d = {sizeof d, w, WM_APP + 1};
   switch (m) {
   case WM_CREATE: SHAppBarMessage(ABM_NEW, &d); return 0;           // only to be told about full-screen programs
   case WM_APP: toggle((int)a); return 0;
+  case WM_APP + 2: dog_tell((int)a); return 0;
   case WM_APP + 1: if (a == ABN_FULLSCREENAPP) hide(b != 0); return 0;
-  case WM_CLOSE: if (islandW) island_toggle(); if (petW) pet_toggle(); closed(); return 0;
+  case WM_CLOSE: if (islandW) island_toggle(); dog_close(); closed(); return 0;
   case WM_DESTROY: SHAppBarMessage(ABM_REMOVE, &d); host = 0; PostQuitMessage(0); return 0;
   }
   return DefWindowProcW(w, m, a, b);
 }
 extern "C" void live_close(void) { HWND w = FindWindowW(CLS, 0); if (w) SendMessageTimeoutW(w, WM_CLOSE, 0, 0, SMTO_ABORTIFHUNG, 2000, 0); }
-// 1 the island, 2 the pet. Each call opens it, or closes it if it is open.
-extern "C" int live(HINSTANCE h, int mode) {
-  HWND w = FindWindowW(CLS, 0); if (w) { PostMessageW(w, WM_APP, mode, 0); return 0; }
+// mode: 1 the island, 2 the dog. Each call opens it, or closes it if it is open. due: a reminder for the dog to bring.
+extern "C" int live(HINSTANCE h, int mode, int due) {
+  HWND w = FindWindowW(CLS, 0); if (w) { PostMessageW(w, due ? WM_APP + 2 : WM_APP, due ? due : mode, 0); return 0; }
   inst = h; GdiplusStartupInput in; ULONG_PTR tk; if (GdiplusStartup(&tk, &in, 0) != Ok) return 1;
   HDC d = GetDC(0); sc = GetDeviceCaps(d, LOGPIXELSY) / 96.f; ReleaseDC(0, d); srand(GetTickCount());
   WNDCLASSW c = {}; c.lpfnWndProc = proc; c.hInstance = h; c.lpszClassName = CLS; RegisterClassW(&c);
   host = CreateWindowExW(WS_EX_TOOLWINDOW, CLS, L"Shubh Setup", WS_POPUP, 0, 0, 0, 0, 0, 0, h, 0); if (!host) return 1;
   HWINEVENTHOOK k = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, 0, front, 0, 0, WINEVENT_OUTOFCONTEXT);
-  toggle(mode); MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) DispatchMessageW(&m);
+  if (due) dog_tell(due); else toggle(mode);
+  MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) DispatchMessageW(&m);
   if (k) UnhookWinEvent(k);
   GdiplusShutdown(tk); return 0;
 }
