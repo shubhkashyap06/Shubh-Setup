@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "remind.h"
+#include "plan.h"
 #include <initguid.h>
 #include <taskschd.h>
 #include <powrprof.h>
@@ -18,7 +19,7 @@ static HRESULT root(Ptr<ITaskService> &s, Ptr<ITaskFolder> &f) {
   return SUCCEEDED(h) ? s->GetFolder(Str(L"\\"), &f) : h;
 }
 static void task_name(int id, wchar_t *n) {
-  int b = id % LATER; if (b >= ALARM) swprintf(n, 48, L"Shubh Setup alarm %d", b - ALARM + 1); else wcscpy(n, b == WATER ? L"Shubh Setup water" : L"Shubh Setup break");
+  int b = id % LATER; if (b >= ALARM) swprintf(n, 48, L"Shubh Setup alarm %d", b - ALARM + 1); else wcscpy(n, b == WATER ? L"Shubh Setup water" : b == PLANNED ? L"Shubh Setup plan" : L"Shubh Setup break");
   if (id >= LATER) wcscat(n, L" later");
 }
 static void drop_task(int id) { wchar_t n[48]; Ptr<ITaskService> s; Ptr<ITaskFolder> f; task_name(id, n); if (SUCCEEDED(root(s, f))) f->DeleteTask(Str(n), 0); }
@@ -94,9 +95,9 @@ int remind_add(const wchar_t *words, wchar_t usual) {
   remind_remove(i); return 3;
 }
 void remind_remove(int i) { wchar_t k[12]; swprintf(k, 12, L"Alarm%d", i + 1); RegDeleteKeyValueW(HKEY_CURRENT_USER, KEY, k); drop_task(ALARM + i); drop_task(LATER + ALARM + i); }
-BOOL remind_any(void) { Alarm a; for (int i = 0; i < ALARMS; i++) if (remind_alarm(i, a)) return TRUE; return remind_every(WATER) > 0 || remind_every(BREAK) > 0; }
+BOOL remind_any(void) { Alarm a; for (int i = 0; i < ALARMS; i++) if (remind_alarm(i, a)) return TRUE; return remind_every(WATER) > 0 || remind_every(BREAK) > 0 || !RegGetValueW(HKEY_CURRENT_USER, KEY, L"PlanNext", RRF_RT_REG_SZ, 0, 0, 0); }
 void remind_forget(void) {
-  for (int l = 0; l <= LATER; l += LATER) { drop_task(WATER + l); drop_task(BREAK + l); for (int i = 0; i < ALARMS; i++) drop_task(ALARM + i + l); }
+  for (int l = 0; l <= LATER; l += LATER) { drop_task(WATER + l); drop_task(BREAK + l); drop_task(PLANNED + l); for (int i = 0; i < ALARMS; i++) drop_task(ALARM + i + l); }
   RegDeleteTreeW(HKEY_CURRENT_USER, KEY);
 }
 void remind_clock(int m, wchar_t *out, int n) { SYSTEMTIME t = {2026, 1, 0, 1, (WORD)(m / 60), (WORD)(m % 60), 0, 0}; if (!GetTimeFormatEx(LOCALE_NAME_USER_DEFAULT, TIME_NOSECONDS, &t, 0, out, n)) swprintf(out, n, L"%d:%02d", m / 60, m % 60); }
@@ -107,6 +108,29 @@ void remind_words(const Alarm &a, wchar_t *out, int n) {
   swprintf(out, n, L"%ls, %ls at %ls", a.text, d, t);
 }
 
+// ---- Planned times. One task holds the next of them; when it has rung, or the plan changes, it moves on.
+BOOL remind_plan_on(void) { return number(L"Plan", 1) != 0; }
+void remind_plan_set(BOOL on) { if (on == remind_plan_on()) return; number_set(L"Plan", on); remind_plan(); plan_tell(); }
+static void word(const wchar_t *name, wchar_t *v, DWORD bytes) { DWORD z = bytes; if (RegGetValueW(HKEY_CURRENT_USER, KEY, name, RRF_RT_REG_SZ, 0, v, &z)) *v = 0; }
+static void word_set(const wchar_t *name, const wchar_t *v) { RegSetKeyValueW(HKEY_CURRENT_USER, KEY, name, REG_SZ, v, (DWORD)(wcslen(v) + 1) * 2); }
+void remind_plan(void) {
+  wchar_t was[24], now[24] = L""; int d, m; word(L"PlanNext", was, sizeof was); plan_load(); SYSTEMTIME t = {};
+  if (plan() && remind_plan_on() && plan_next(today(), minute_now(), d, m)) { int y, mo, k; day_parts(d, y, mo, k); t.wYear = y; t.wMonth = mo; t.wDay = k; t.wHour = m / 60; t.wMinute = m % 60; swprintf(now, 24, L"%04d%02d%02d%02d%02d", y, mo, k, t.wHour, t.wMinute); }
+  if (!wcscmp(was, now)) return;
+  if (*now) { if (SUCCEEDED(put_task(PLANNED, t, 0, 'O'))) word_set(L"PlanNext", now); } else { drop_task(PLANNED); RegDeleteKeyValueW(HKEY_CURRENT_USER, KEY, L"PlanNext"); }
+}
+static wchar_t ringing[80]; // which one he is showing: "id@minutes"
+static bool same_alarm(int time, const wchar_t *title) { Alarm a; for (int i = 0; i < ALARMS; i++) if (remind_alarm(i, a) && a.time == time && !lstrcmpiW(a.text, title)) return true; return false; } // his own alarm says it already
+static const J *due(int &time, bool take) { // the first planned time of the last hour that was not shown yet
+  static Occ o[60]; int t = today(), now = minute_now(), n = min(60, plan_day(t, o, 60)); wchar_t seen[1800], day[12], k[80]; day_text(t, day); word(L"PlanSeen", seen, sizeof seen); if (wcsncmp(seen, day, 10)) wcscpy(seen, day);
+  for (int i = 0; i < n; i++) { if (o[i].time < 0 || o[i].time > now || o[i].time < now - 60 || o[i].done) continue;
+    swprintf(k, 80, L"|%.40ls@%d|", str_at(o[i].it, L"id"), o[i].time); if (wcsstr(seen, k) || same_alarm(o[i].time, str_at(o[i].it, L"title"))) continue;
+    if (take) { if (wcslen(seen) + wcslen(k) < 890) { wcscat(seen, k); word_set(L"PlanSeen", seen); } lstrcpynW(ringing, k + 1, 80); ringing[wcslen(ringing) - 1] = 0; }
+    time = o[i].time; return o[i].it; }
+  return nullptr;
+}
+bool remind_more() { int t; plan_load(); return remind_plan_on() && due(t, false); }
+
 // ---- The moment itself
 static bool has(const wchar_t *t, std::initializer_list<const wchar_t *> l) { wchar_t s[48]; lstrcpynW(s, t, 48); CharLowerW(s); for (const wchar_t *w : l) if (wcsstr(s, w)) return true; return false; }
 bool remind_read(int id, Due &d) {
@@ -115,9 +139,14 @@ bool remind_read(int id, Due &d) {
   if (b == BREAK) { d.show = SHOW_BREAK; wcscpy(d.title, L"Take a break"); wcscpy(d.line, remind_every(WATER) > 0 ? L"Stand up, look far away, drink some water." : L"Stand up, stretch and look far away.");
     wcscpy(d.plea, L"Your eyes are tired. Just 5 minutes?"); wcscpy(d.yes, L"Start 5 min"); return true; }
   if (b == TRY) { d.show = SHOW_GYM; wcscpy(d.title, L"Gym"); wcscpy(d.line, L"This is a test. Press the button, or ignore me and see."); wcscpy(d.plea, L"You ignored me!"); wcscpy(d.yes, L"On it"); *d.later = 0; return true; }
-  Alarm a; if (b < ALARM || b >= ALARM + ALARMS || !remind_alarm(b - ALARM, a)) return false;
+  Alarm a;
+  if (b == PLANNED) {
+    plan_load(); const J *it = nullptr; int time = 0; if (id < LATER) it = due(time, true); else { word(L"PlanLater", ringing, sizeof ringing); wchar_t *p = wcschr(ringing, '@'); if (p) { time = _wtoi(p + 1); *p = 0; it = plan_item(plan(), ringing); *p = '@'; if (it && done_on(it, today())) it = nullptr; } }
+    if (!it) return false;
+    lstrcpynW(a.text, str_at(it, L"title"), 44); a.time = time;
+  } else if (b < ALARM || b >= ALARM + ALARMS || !remind_alarm(b - ALARM, a)) return false;
   wchar_t t[24]; remind_clock(a.time, t, 24); SYSTEMTIME n; GetLocalTime(&n); int late = (n.wHour * 60 + n.wMinute - a.time + 1440) % 1440;
-  wcscpy(d.title, a.text); swprintf(d.line, 120, late > 2 ? L"You set this for %ls." : L"It's %ls. Time to go.", t); swprintf(d.plea, 120, L"Don't skip it! You said %ls.", t); wcscpy(d.yes, L"On it");
+  wcscpy(d.title, a.text); swprintf(d.line, 120, late > 2 ? b == PLANNED ? L"You planned this for %ls." : L"You set this for %ls." : b == PLANNED ? L"It's %ls. You planned this." : L"It's %ls. Time to go.", t); swprintf(d.plea, 120, b == PLANNED ? L"Don't skip it! You planned it for %ls." : L"Don't skip it! You said %ls.", t); wcscpy(d.yes, L"On it");
   d.show = has(a.text, {L"gym", L"workout", L"exercise", L"run", L"yoga", L"training", L"sport", L"cricket", L"football"}) ? SHOW_GYM : has(a.text, {L"water", L"drink"}) ? SHOW_WATER
     : has(a.text, {L"tea", L"chai", L"coffee", L"break", L"rest", L"lunch", L"dinner", L"breakfast", L"snack", L"sleep"}) ? SHOW_BREAK : SHOW_BELL;
   return true;
@@ -126,7 +155,9 @@ static void forget_once(int id) { Alarm a; int i = id % LATER - ALARM; if (i >= 
 void remind_done(int id, Due &d) {
   int b = id % LATER;
   if (b == WATER || (b == BREAK && remind_every(WATER) > 0)) {
-    SYSTEMTIME t; GetLocalTime(&t); int day = day_of(t), n = number(L"GlassDay", 0) == day ? number(L"Glasses", 0) + 1 : 1; number_set(L"GlassDay", day); number_set(L"Glasses", n);
+    SYSTEMTIME t; GetLocalTime(&t); int day = day_of(t), n = number(L"GlassDay", 0) == day ? number(L"Glasses", 0) + 1 : 1; 
+    if (b == WATER && plan_exists() && water_add(water_glass())) n = water_count(today()); // the planner counts it too
+    number_set(L"GlassDay", day); number_set(L"Glasses", n);
     if (b == WATER) { wcscpy(d.thanks, L"Good!"); if (n == 1) wcscpy(d.after, L"That's your first glass today."); else swprintf(d.after, 96, L"That's %d glasses today.", n); }
   } else { wcscpy(d.thanks, L"Go get it!"); wcscpy(d.after, L"I'll be here."); }
   if (b == BREAK) { wcscpy(d.thanks, L"Welcome back!"); wcscpy(d.after, L"Ready when you are."); }
@@ -134,6 +165,7 @@ void remind_done(int id, Due &d) {
 }
 void remind_later(int id, int minutes) {
   int b = id % LATER; if (b == TRY) return;
+  if (b == PLANNED) word_set(L"PlanLater", ringing);
   SYSTEMTIME t; GetLocalTime(&t); add_minutes(t, minutes); put_task(LATER + b, t, 0, 'O');
 }
 static DWORD awake_for() { // seconds since the laptop was started or woke up
@@ -150,6 +182,7 @@ int remind_due(HINSTANCE h, int id) {
     }
     LASTINPUTINFO i = {sizeof i}; GetLastInputInfo(&i); if (GetTickCount() - i.dwTime > 5 * 60000) return 0; // you are away, so you have your break
     QUERY_USER_NOTIFICATION_STATE q; if (SUCCEEDED(SHQueryUserNotificationState(&q)) && (q == QUNS_BUSY || q == QUNS_RUNNING_D3D_FULL_SCREEN || q == QUNS_PRESENTATION_MODE)) return 0;
+  } else if (b == PLANNED) { remind_plan(); if (id < LATER && !remind_more()) return 0; // the next one first, so nothing is lost
   } else if (b != TRY) {
     Alarm a; if (!remind_alarm(b - ALARM, a)) { drop_task(b); return 0; }
     SYSTEMTIME n; GetLocalTime(&n); int late = (n.wHour * 60 + n.wMinute - a.time + 1440) % 1440;

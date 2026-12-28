@@ -97,12 +97,12 @@ static BOOL link_path(const wchar_t *name, wchar_t *p) { // p: MAX_PATH * 2; no 
 }
 static BOOL has_link(const wchar_t *name) { wchar_t p[MAX_PATH * 2]; return link_path(name, p) && GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES; }
 static void drop_link(const wchar_t *name) { wchar_t p[MAX_PATH * 2]; if (link_path(name, p) && DeleteFileW(p)) SHChangeNotify(SHCNE_DELETE, SHCNF_PATHW, p, 0); }
-static BOOL put_link(const wchar_t *name, const wchar_t *target, const wchar_t *args, wchar_t key) {
+static BOOL put_link(const wchar_t *name, const wchar_t *target, const wchar_t *args, wchar_t key, int icon) { // icon: 0 the usual one
   wchar_t tgt[MAX_PATH * 2], out[MAX_PATH * 2]; IShellLinkW *s; IPersistFile *f;
   if (!link_path(0, out)) return FALSE;
   CreateDirectoryW(out, 0); link_path(name, out); ExpandEnvironmentStringsW(target, tgt, MAX_PATH * 2);
   if (FAILED(CoCreateInstance(&CLSID_ShellLink, 0, CLSCTX_INPROC_SERVER, &IID_IShellLinkW, (void **)&s))) return FALSE;
-  IShellLinkW_SetPath(s, tgt); IShellLinkW_SetArguments(s, args); IShellLinkW_SetHotkey(s, MAKEWORD(key, HOTKEYF_CONTROL | HOTKEYF_ALT));
+  IShellLinkW_SetPath(s, tgt); IShellLinkW_SetArguments(s, args); IShellLinkW_SetHotkey(s, MAKEWORD(key, HOTKEYF_CONTROL | HOTKEYF_ALT)); if (icon) IShellLinkW_SetIconLocation(s, tgt, -icon);
   HRESULT h = IShellLinkW_QueryInterface(s, &IID_IPersistFile, (void **)&f);
   if (SUCCEEDED(h)) { h = IPersistFile_Save(f, out, TRUE); IPersistFile_Release(f); }
   IShellLinkW_Release(s);
@@ -119,13 +119,14 @@ BOOL installed(wchar_t *to) {
   if (!GetModuleFileNameW(0, me, MAX_PATH) || !home(to)) return FALSE;
   CreateDirectoryW(to, 0); wcscat(to, L"\\ShubhSetup.exe"); if (!_wcsicmp(me, to)) return TRUE;
   if (GetFileAttributesExW(me, GetFileExInfoStandard, &a) && GetFileAttributesExW(to, GetFileExInfoStandard, &b) && a.nFileSizeLow == b.nFileSizeLow && !CompareFileTime(&a.ftLastWriteTime, &b.ftLastWriteTime)) return TRUE;
-  live_close(); Sleep(200); return CopyFileW(me, to, FALSE);
+  if (CopyFileW(me, to, FALSE)) return TRUE;
+  live_close(); planner_close(); Sleep(200); return CopyFileW(me, to, FALSE); // the old copy was still running
 }
 void tidy(void) {
   wchar_t d[MAX_PATH * 2], f[MAX_PATH * 2];
   if (link_path(0, d)) RemoveDirectoryW(d); // only goes when empty
-  if (state() & (BIT(G_ISLAND) | BIT(G_DOG)) || remind_any() || !home(d)) return;
-  swprintf(f, MAX_PATH * 2, L"%ls\\ShubhSetup.exe", d); live_close();
+  if (state() & (BIT(G_ISLAND) | BIT(G_DOG) | BIT(G_PLAN) | BIT(G_WIDGETS)) || remind_any() || !home(d)) return;
+  swprintf(f, MAX_PATH * 2, L"%ls\\ShubhSetup.exe", d); live_close(); planner_close();
   if (GetFileAttributesW(f) == INVALID_FILE_ATTRIBUTES) return;
   Sleep(200); DeleteFileW(f); RemoveDirectoryW(d); // stays when this very copy is the one running
 }
@@ -134,7 +135,7 @@ void name_get(wchar_t *out) {
 }
 static void dog_links(BOOL on) {
   wchar_t n[NAME_ROOM], me[MAX_PATH + 64]; name_get(n); drop_link(n); drop_link(L"Reminders"); drop_link(L"Bindu");
-  if (on && installed(me)) { put_link(n, me, L"/dog", 'P'); put_link(L"Reminders", me, L"/reminders", 'R'); }
+  if (on && installed(me)) { put_link(n, me, L"/dog", 'P', 0); put_link(L"Reminders", me, L"/reminders", 'R', 0); }
 }
 void name_set(const wchar_t *in) {
   wchar_t old[NAME_ROOM], n[NAME_ROOM] = L""; int k = 0; name_get(old);
@@ -193,19 +194,24 @@ unsigned state(void) {
   if (!RegGetValueW(HKEY_CURRENT_USER, ROOT, L"Taskbar", RRF_RT_REG_DWORD, 0, 0, 0)) on |= BIT(G_HIDE);
   for (int i = 0; i < NL; i++) if (has_link(L_[i].file)) on |= BIT(G_KEYS);
   if (has_link(L"Island")) on |= BIT(G_ISLAND);
+  if (has_link(L"Planner")) on |= BIT(G_PLAN);
+  if (has_link(L"Widgets")) on |= BIT(G_WIDGETS);
   name_get(v); if (has_link(v)) on |= BIT(G_DOG);
   return on;
 }
 int apply(unsigned groups) {
   int bad = 0; wchar_t me[MAX_PATH + 64];
   for (int i = 0; i < NT; i++) if (groups >> T[i].g & 1) bad += !put(i);
-  if (groups & BIT(G_KEYS)) for (int i = 0; i < NL; i++) bad += !put_link(L_[i].file, L_[i].target, L_[i].args, L_[i].key);
-  if (groups & (BIT(G_ISLAND) | BIT(G_DOG)) && !installed(me)) bad++;
+  if (groups & BIT(G_KEYS)) for (int i = 0; i < NL; i++) bad += !put_link(L_[i].file, L_[i].target, L_[i].args, L_[i].key, 0);
+  if (groups & (BIT(G_ISLAND) | BIT(G_DOG) | BIT(G_PLAN) | BIT(G_WIDGETS)) && !installed(me)) bad++;
   else {
-    if (groups & BIT(G_ISLAND)) bad += !put_link(L"Island", me, L"/island", 'I');
+    if (groups & BIT(G_ISLAND)) bad += !put_link(L"Island", me, L"/island", 'I', 0);
+    if (groups & BIT(G_PLAN)) bad += !put_link(L"Planner", me, L"/planner", 'A', 2);
+    if (groups & BIT(G_WIDGETS)) bad += !put_link(L"Widgets", me, L"/widgets", 'W', 3);
     if (groups & BIT(G_DOG)) dog_links(TRUE);
   }
   if (groups & BIT(G_HIDE)) bad += !bar_hide();
+  if (groups & ~BIT(G_TEMP)) { DWORD v = 2; RegSetKeyValueW(HKEY_CURRENT_USER, ROOT, L"Version", REG_DWORD, &v, 4); }
   if (groups & BIT(G_TEMP)) clean();
   if (groups & ~BIT(G_TEMP)) refresh();
   return bad;
@@ -216,10 +222,13 @@ int undo(unsigned groups) {
   for (int i = 0; i < NT; i++) if (groups >> T[i].g & 1) bad += !restore(i);
   if (groups & BIT(G_KEYS)) for (int i = 0; i < NL; i++) drop_link(L_[i].file);
   if (groups & BIT(G_ISLAND)) drop_link(L"Island");
+  if (groups & BIT(G_PLAN)) drop_link(L"Planner");
+  if (groups & BIT(G_WIDGETS)) drop_link(L"Widgets");
   if (groups & BIT(G_DOG)) dog_links(FALSE);
-  if (groups == ALL) { live_close(); remind_forget(); if (!bad) RegDeleteTreeW(HKEY_CURRENT_USER, ROOT); }
+  if (groups == ALL) { live_close(); planner_forget(); remind_forget(); if (!bad) RegDeleteTreeW(HKEY_CURRENT_USER, ROOT); }
   tidy(); refresh(); return bad;
 }
-void upgrade(void) { // Gogo took over from Bindu in 1.6
-  if (has_link(L"Bindu")) apply(BIT(G_DOG));
+void upgrade(void) {
+  if (has_link(L"Bindu")) apply(BIT(G_DOG)); // Gogo took over from Bindu in 1.6
+  if (state() && RegGetValueW(HKEY_CURRENT_USER, ROOT, L"Version", RRF_RT_REG_DWORD, 0, 0, 0)) apply(BIT(G_PLAN) | BIT(G_WIDGETS)); // new in 2.0
 }

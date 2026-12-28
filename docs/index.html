@@ -1,14 +1,15 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Shubh Setup</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..750&display=swap">
 <style>
-:root{color-scheme:dark;--ink:#fff;--acc:#c9b8ff;--on:#101424;--tint:#1a1440;--bg:#130f2c;--sun:#ffd65c}
+:root{color-scheme:dark;--ink:#fff;--acc:#c9b8ff;--on:#101424;--tint:#1a1440;--bg:#111114;--blue:#2f8fff}
+@font-face{font-family:Icons;src:url(icons.ttf)}.ic{font:24px/1 Icons;display:block}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:#f4f6ff;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
+body{margin:0;background:var(--bg);color:#f5f5f7;font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
 button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;background:none;padding:0}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .px{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;display:block}svg{display:block;fill:currentColor}
 .chip{min-height:44px;padding:0 18px;border-radius:22px;background:#ffffff1f;font-weight:600}.chip:hover{background:#ffffff33}
-.sun{display:inline-flex;align-items:center;min-height:54px;padding:0 28px;border-radius:27px;background:var(--sun);color:#281c00;font-weight:800;font-size:18px;text-decoration:none}.sun:hover{background:#ffe48f}
+.sun{display:inline-flex;align-items:center;gap:12px;min-height:56px;padding:0 26px;border-radius:17px;background:linear-gradient(#469fff,#1c78ee);color:#fff;font-weight:620;font-size:18px;text-decoration:none}.sun:hover{background:linear-gradient(#5aabff,#2f86f5)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
@@ -19,18 +20,34 @@ button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;backgroun
 #pill{position:absolute;inset:0;width:100%;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font-weight:600;font-size:15px}
 #full{position:absolute;inset:0;padding:14px 20px;visibility:hidden}#isl.on #full{visibility:visible}#isl.on #pill{visibility:hidden}
 #full b{font-size:30px;line-height:1.1;display:block}#full small{font-size:14px}#st{position:absolute;right:20px;top:18px;text-align:right;font-size:14px}
-.ctl{position:absolute;left:16px;right:16px;bottom:14px;display:flex;gap:6px}.ctl span,.ctl button{flex:1;height:44px;border-radius:22px;background:color-mix(in srgb,var(--ink) 16%,transparent);display:grid;place-items:center;font-weight:600;font-size:15px}.ctl #foc{flex:3;background:var(--acc);color:var(--on)}
+.ctl{position:absolute;left:16px;right:16px;bottom:14px;display:flex;gap:6px}.ctl span,.ctl button{flex:1;height:44px;border-radius:22px;background:color-mix(in srgb,var(--ink) 16%,transparent);display:grid;place-items:center;font-weight:600;font-size:15px}.ctl #foc{flex:3;background:linear-gradient(#7573ff,#9b63f5);color:#fff}
 #dog{position:absolute;left:0;top:0;width:114px;height:108px;touch-action:none;cursor:grab;z-index:3}#dog canvas{width:114px;height:108px}
 #say{position:absolute;z-index:4;width:max-content;max-width:min(300px,calc(100vw - 24px));padding:13px 16px 15px;border-radius:22px;text-align:center;background:color-mix(in srgb,var(--tint) 74%,transparent);backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5);box-shadow:inset 0 1px 1px #fff7,inset 0 0 0 1px #ffffff3a,0 8px 20px #0004;animation:pop .22s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(10px)}}
-#say b{display:block;font-size:19px;line-height:1.25}#say p{margin:2px 0 0;font-size:15px}#say div{display:flex;gap:8px;justify-content:center;margin-top:10px}#say button{min-height:44px;padding:0 16px;border-radius:22px;font-weight:600;background:color-mix(in srgb,var(--ink) 17%,transparent)}#say button:first-child{background:var(--acc);color:var(--on)}
+#say b{display:block;font-size:19px;line-height:1.25}#say p{margin:2px 0 0;font-size:15px}#say div{display:flex;gap:8px;justify-content:center;margin-top:10px}#say button{min-height:44px;padding:0 16px;border-radius:22px;font-weight:600;background:color-mix(in srgb,var(--ink) 17%,transparent)}#say button:first-child{background:var(--blue);color:#fff}
 #say::before,#say::after{content:"";position:absolute;left:var(--t);border-radius:50%;background:color-mix(in srgb,var(--tint) 74%,transparent);box-shadow:inset 0 0 0 1px #ffffff50}#say::before{width:12px;height:12px;margin-left:-6px;bottom:-14px}#say::after{width:6px;height:6px;margin-left:-3px;bottom:-22px}
-#menu button{position:absolute;width:66px;height:66px;margin:-33px;border-radius:50%;z-index:4;background:color-mix(in srgb,var(--tint) 46%,transparent);backdrop-filter:blur(9px) saturate(1.6);-webkit-backdrop-filter:blur(9px) saturate(1.6);box-shadow:inset 0 1px 1px #fff9,inset 0 0 0 1px #ffffff38,0 6px 14px #0003;font-size:13px;font-weight:600}#menu button:hover{background:var(--acc);color:var(--on)}
+#menu button{position:absolute;width:66px;height:66px;margin:-33px;border-radius:50%;z-index:4;background:color-mix(in srgb,var(--tint) 46%,transparent);backdrop-filter:blur(9px) saturate(1.6);-webkit-backdrop-filter:blur(9px) saturate(1.6);box-shadow:inset 0 1px 1px #fff9,inset 0 0 0 1px #ffffff38,0 6px 14px #0003;font-size:11.5px;font-weight:600;padding-top:3px}#menu .ic{color:var(--c);margin:0 auto 4px}#menu button:hover{background:var(--c);color:#fff}#menu button:hover .ic{color:#fff}
 #dock{position:absolute;right:12px;top:72px;display:grid;gap:8px;z-index:2}#dock button{width:44px;height:44px;border-radius:14px;border:2px solid #fff8}#dock [aria-pressed=true]{border:3px solid #fff;box-shadow:0 0 0 2px #0007}
 #bar{padding:18px 16px 4px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
 #bar label{display:flex;align-items:center;gap:10px;font-weight:600}#name{width:150px;height:44px;border-radius:14px;padding:0 14px;background:#ffffff1a;font-size:17px;font-weight:600;border:1px solid #ffffff3a}
-#tip{margin:8px 16px 0;text-align:center;color:#c9cfe8;min-height:1.5em}
+#tip{margin:8px 16px 0;text-align:center;color:#a4a4ad;min-height:1.5em}
 </style>
+<style>
+.sec{padding:clamp(30px,5vw,64px) max(5vw,16px)}.sec>div{max-width:1060px;margin:auto}h1,h2{line-height:1.06;margin:0;text-wrap:balance}h1{font-size:clamp(33px,5.4vw,52px)}h2{font-size:clamp(27px,4vw,38px)}.sec p{color:#a4a4ad;max-width:62ch;margin:14px 0 0}
+.get{margin-top:24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}.get small{font-size:15px;color:#a4a4ad}
+.moods{display:grid;grid-template-columns:repeat(2,1fr);gap:26px 14px;margin-top:30px;text-align:center}.moods canvas{width:114px;height:108px;margin:0 auto 10px}.moods b{display:block;font-size:17px}.moods span{font-size:15px;color:#a4a4ad}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:24px;margin-top:28px}figure{margin:0}figure img{display:block;width:100%;height:auto;border-radius:14px}figcaption{margin-top:10px;color:#a4a4ad;font-size:15px}
+@media(min-width:560px){.moods{grid-template-columns:repeat(3,1fr)}}@media(min-width:920px){.moods{grid-template-columns:repeat(6,1fr)}.three{grid-template-columns:repeat(3,1fr)}}
+.big{margin-top:36px}.sec figure{margin-top:28px}.two figure,.big{margin-top:0}.sec .big{margin-top:36px}@media(min-width:720px){.two.pair{grid-template-columns:1fr 1fr}}.split{display:grid;gap:clamp(24px,4vw,56px);grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:center}.split img{width:100%;height:auto;border-radius:20px;display:block}
+.dark{background:#0a0a0c}.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:26px;margin-top:40px}.f h3{font-size:20px;margin:0 0 4px}.f p{margin:0}
+</style>
+<section class="sec"><div><h1>Your day on your desktop. Gogo looks after you.</h1>
+<p>One click gives Windows 11 a calm, focused look, 18 glass widgets, a planner on a key, and a pixel dog who reminds you of water, breaks and everything you planned.</p>
+<div class="get"><a class="sun" href="https://github.com/shubhkashyap06/Shubh-Setup/raw/main/dist/ShubhSetup.exe"><i class="ic" aria-hidden="true">&#xe03a;</i>Download for Windows 11</a><small>About 500 KB. Nothing starts with Windows.</small></div>
+<figure class="big"><img src="desktop-gym.jpg" width="1600" height="1000" alt="Violet desktop at 6 pm with glass widgets: a clock, today's plan, next up, water, focus, habits, Gogo and mood. Gogo holds a dumbbell under a bubble that says Gym"></figure></div></section>
+<section class="sec dark"><div class="split"><div><h2>Type a plan the way you would say it</h2><p>Ctrl + Alt + W brings the widgets up. Type, tick, pour a glass, pick a mood. Click anywhere else and they stay on your desktop, behind your windows.</p><p>Drag them where you like. The glass takes its colours from your wallpaper.</p></div><img src="widgets.gif" width="712" height="720" alt="Typing gym at 6 pm every weekday adds it to today's list, then a plan is ticked, water is poured and a mood is picked"></div></section>
+<section class="sec"><div><h2>18 widgets, light or dark</h2><figure><img src="widgets-all.jpg" width="1600" height="1000" alt="All 18 widgets on a light green desktop"><figcaption>Week, month, goals, workout, year, coming up, later and focus week join the ten that are on to begin with</figcaption></figure></div></section>
+<section class="sec dark"><div><h2>Meet Gogo</h2><p>Click him, drag him, or send him with a reminder. Ignore him and he cries.</p></div></section>
 <main id="desk"><canvas id="wall" aria-hidden="true"></canvas>
 <div id="isl"><canvas id="gl" aria-hidden="true"></canvas><button id="pill" aria-label="Expand the island"><span class="tm"></span><span id="mini">82%</span></button>
 <div id="full"><b class="tm"></b><small id="dt"></small><div id="st">Battery 82%<br>RAM 41%</div><div class="ctl"><span><svg width="18" viewBox="0 0 18 18"><path d="M3 3h2v12H3zM15 3v12L6 9z"/></svg></span><span><svg width="18" viewBox="0 0 18 18"><path d="M1 3l8 6-8 6zM11 3h2v12h-2zM15 3h2v12h-2z"/></svg></span><span><svg width="18" viewBox="0 0 18 18"><path d="M3 3l9 6-9 6zM13 3h2v12h-2z"/></svg></span><button id="foc">Focus 25 min</button></div></div></div>
@@ -38,26 +55,13 @@ button,input{font:inherit;color:inherit;border:0}button{cursor:pointer;backgroun
 <div id="menu"></div><div id="dock"></div></main>
 <div id="bar"><label>His name <input id="name" maxlength="16" value="Gogo" autocomplete="off" spellcheck="false"></label><button class="chip" data-r="water">Water time</button><button class="chip" data-r="break">Take a break</button><button class="chip" data-r="gym">6 pm gym</button></div>
 <p id="tip" role="status">Call him with a reminder. Press the button and he smiles. Ignore him and he cries.</p>
-<style>
-.sec{padding:clamp(30px,5vw,64px) max(5vw,16px)}.sec>div{max-width:1060px;margin:auto}h1,h2{line-height:1.06;margin:0;text-wrap:balance}h1{font-size:clamp(33px,5.4vw,52px)}h2{font-size:clamp(27px,4vw,38px)}.sec p{color:#c9cfe8;max-width:62ch;margin:14px 0 0}
-.get{margin-top:24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center}.get small{font-size:15px;color:#c9cfe8}
-.moods{display:grid;grid-template-columns:repeat(2,1fr);gap:26px 14px;margin-top:30px;text-align:center}.moods canvas{width:114px;height:108px;margin:0 auto 10px}.moods b{display:block;font-size:17px}.moods span{font-size:15px;color:#c9cfe8}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:24px;margin-top:28px}figure{margin:0}figure img{display:block;width:100%;height:auto;border-radius:14px}figcaption{margin-top:10px;color:#c9cfe8;font-size:15px}
-@media(min-width:560px){.moods{grid-template-columns:repeat(3,1fr)}}@media(min-width:920px){.moods{grid-template-columns:repeat(6,1fr)}.three{grid-template-columns:repeat(3,1fr)}}
-.dark{background:#0b0e1d}.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:26px;margin-top:40px}.f h3{font-size:20px;margin:0 0 4px}.f p{margin:0}
-</style>
-<section class="sec"><div><h1>One click sets up your laptop. Gogo looks after you.</h1>
-<p>Shubh Setup gives Windows 11 a calm, focused look and can put everything back. With it comes Gogo, a pixel dog who opens your apps and reminds you to drink water, take breaks and go to the gym.</p>
-<div class="get"><a class="sun" href="https://github.com/shubhkashyap06/Shubh-Setup/raw/main/dist/ShubhSetup.exe">Download for Windows 11</a><small>About 165 KB. Nothing starts with Windows.</small></div>
-<div class="moods" id="moods"></div></div></section>
-<section class="sec dark"><div><h2>The real app, running</h2><div class="two">
-<figure><img src="desktop-gym.jpg" width="1600" height="1000" alt="Violet and blue desktop with the glass island open and Gogo holding a dumbbell. His bubble says Gym, it's 6:00 PM, time to go"><figcaption>6 pm: Gogo turns up with a dumbbell</figcaption></figure>
-<figure><img src="desktop-water.jpg" width="1600" height="1000" alt="Green desktop with Gogo and a water bowl. His bubble says Time for water, with the buttons I drank it and In 10 min"><figcaption>His scarf and the glass follow your wallpaper</figcaption></figure></div>
-<div class="two three">
-<figure><img src="setup-1.png" width="1050" height="960" alt="Setup page one: a large Gogo, a field to name him, mood buttons and a yellow Set up my laptop button"><figcaption>Step 1: name your dog, or press one button and be done</figcaption></figure>
-<figure><img src="setup-2.png" width="1050" height="960" alt="Setup page two: water and break times, and alarms typed as plain words such as in 20 min tea"><figcaption>Step 2: reminders, typed the way you would say them</figcaption></figure>
-<figure><img src="setup-3.png" width="1050" height="960" alt="Setup page three: fourteen switches such as Calm taskbar and Dark mode"><figcaption>Step 3: switches for everything it changes</figcaption></figure></div>
-<div class="f"><div><h3>Keys</h3><p>Ctrl + Alt + P calls the dog, I opens the island, R sets a reminder.</p></div><div><h3>Light</h3><p>Windows' own scheduler wakes him on time. In between nothing runs. With dog and island open it uses about 20 MB.</p></div><div><h3>Tested so far</h3><p>In a Windows emulator, which has no battery to show. A real Windows 11 laptop comes next.</p></div></div></div></section>
+<section class="sec dark"><div><div class="moods" id="moods"></div></div></section>
+<section class="sec"><div><h2>Set up in one click</h2><div class="two pair">
+<figure><img src="setup-1.png" width="1050" height="960" alt="A large Gogo, a field to name him, mood buttons and a blue Set up my laptop button"><figcaption>Name your dog, or press one button and be done</figcaption></figure>
+<figure><img src="setup-2.png" width="1050" height="960" alt="Water and break times, and alarms typed as plain words"><figcaption>Reminders, typed the way you would say them</figcaption></figure>
+<figure><img src="setup-3.png" width="1050" height="960" alt="Switches for the planner and the widgets, and small pictures of all 18 widgets"><figcaption>Pick your widgets</figcaption></figure>
+<figure><img src="setup-4.png" width="1050" height="960" alt="Fourteen switches such as Calm taskbar and Dark mode"><figcaption>A switch for everything it changes</figcaption></figure></div>
+<div class="f"><div><h3>Keys</h3><p>Ctrl + Alt + W shows the widgets, A opens the planner, P calls the dog, I opens the island, R sets a reminder.</p></div><div><h3>Light</h3><p>Nothing runs until you press a key. The widgets use about 35 MB, and at rest they are drawn once a minute.</p></div><div><h3>Tested so far</h3><p>In a Windows emulator. A real Windows 11 laptop comes next.</p></div></div></div></section>
 <script src="gogo.js"></script>
 <script>{
 const $=i=>document.getElementById(i),D=$('desk'),I=$('isl'),wc=$('wall'),gc=$('gl'),P=$('dog'),M=$('menu'),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -79,7 +83,7 @@ function wall(){w=D.clientWidth;h=D.clientHeight;wc.width=w;wc.height=h;paint(wc
 function adapt(){const[r,g,b]=avg(p.x,p.y,114,108),l=(.299*r+.587*g+.114*b)/255;rim=l<.56;hue=Math.round(Math.max(r,g,b)-Math.min(r,g,b)<14?355:(toHue(r,g,b)+150)%360)}
 function glass(){const e=open*open*(3-2*open),gw=Math.round(216+(Math.min(384,w-24)-216)*e),gh=Math.round(44+114*e),R=22+8*e;I.style.width=gw+'px';I.style.height=gh+'px';gc.width=gw;gc.height=gh;const x=gc.getContext('2d'),o=x.createImageData(gw,gh),x0=Math.round((w-gw)/2),y0=14,[ar,ag,ab]=avg(x0,y0,gw,gh),lt=(.299*ar+.587*ag+.114*ab)/255>.56,t=lt?255:12,mx=lt?.38:.36;
  for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){const px=i+.5-gw/2,py=j+.5-gh/2,qx=Math.abs(px)-gw/2+R,qy=Math.abs(py)-gh/2+R;let d,nx=0,ny=0;if(qx>0&&qy>0){const l=Math.hypot(qx,qy);d=R-l;nx=qx/l*Math.sign(px);ny=qy/l*Math.sign(py)}else if(qx>qy){d=R-qx;nx=Math.sign(px)}else{d=R-qy;ny=Math.sign(py)}if(d<=0)continue;const k=(j*gw+i)*4,v=d<18?(1-d/18)**2:0,sx=Math.min(w-1,Math.max(0,Math.round(x0+i-nx*v*46))),sy=Math.min(h-1,Math.max(0,Math.round(y0+j-ny*v*46))),q=(sy*w+sx)*4,r=d<2.2?(.25+.6*Math.abs(nx*.5+ny*.86))*(1-d/2.6):0;for(let c=0;c<3;c++){let z=data[q+c]*(1-mx)+t*mx;if(!lt)z*=1+v*.24;o.data[k+c]=z+(255-z)*r}o.data[k+3]=Math.min(1,d)*255}x.putImageData(o,0,0);
- const H=toHue(ar,ag,ab),s=document.documentElement.style;s.setProperty('--ink',lt?'#101424':'#fff');s.setProperty('--tint',lt?'#fff':`hsl(${H} 50% 12%)`);s.setProperty('--acc',lt?`hsl(${H} 70% 27%)`:`hsl(${H} 85% 82%)`);s.setProperty('--on',lt?'#fff':'#101424');s.setProperty('--bg',`hsl(${H} 45% 11%)`);I.classList.toggle('on',open>.6)}
+ const H=toHue(ar,ag,ab),s=document.documentElement.style;s.setProperty('--ink',lt?'#101424':'#fff');s.setProperty('--tint',lt?'#fff':`hsl(${H} 50% 12%)`);s.setProperty('--acc',lt?`hsl(${H} 70% 27%)`:`hsl(${H} 85% 82%)`);s.setProperty('--on',lt?'#fff':'#101424');I.classList.toggle('on',open>.6)}
 let raf=0;function grow(v){want=v;cancelAnimationFrame(raf);if(calm){open=v;glass();return}const f=()=>{open+=Math.sign(want-open)*.08;if(Math.abs(want-open)<.08)open=want;glass();if(open!=want)raf=requestAnimationFrame(f)};f()}
 $('pill').onclick=e=>{e.stopPropagation();grow(1)};
 // ---- his life
@@ -99,10 +103,10 @@ D.addEventListener('click',e=>{const a=e.target.dataset&&e.target.dataset.a;if(a
  if(!I.contains(e.target)&&want)grow(0);if(menu&&!P.contains(e.target)&&!M.contains(e.target))close()});
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>bring(b.dataset.r));
 $('name').oninput=()=>{const n=name();if(due&&due!='hi')home();clearTimeout(timer);timer=setTimeout(()=>{walk=null;close();due='hi';act='happy';p.y=clamp(p.y,180,h-108);put();say(`Hi, I'm ${n}!`,'Click me for your apps, or drag me anywhere.');clearTimeout(wait);wait=setTimeout(home,3800)},350);$('dog').setAttribute('aria-label',n+' the dog: open quick buttons')};
-const Q=[['VS Code'],['Terminal'],['Note'],['Remind'],['Focus'],['GitHub'],['Claude']];
+const Q=[['Planner','&#xe006;','#ff5d55'],['Widgets','&#xe019;','#40a6ff'],['VS Code','&#xe02e;','#45d3cd'],['Terminal','&#xe01d;','#b9bcc8'],['Note','&#xe016;','#ffd02e'],['Remind','&#xe017;','#ff9d2b'],['Focus','&#xe008;','#8280ff'],['GitHub','&#xe02c;','#c870ff'],['Claude','&#xe02d;','#ff8a65']];
 function close(){if(!menu)return;menu=false;M.innerHTML='';P.setAttribute('aria-expanded',false);act='nap';rest()}
-function show(){menu=true;P.setAttribute('aria-expanded',true);go(clamp(p.x,86,w-200),clamp(p.y,240,h-196),620,()=>{if(!menu)return;act='sit';M.innerHTML=Q.map(([n],i)=>{const a=(i*360/7-90)*Math.PI/180;return`<button data-i="${i}" style="left:${p.x+57+Math.cos(a)*98}px;top:${p.y+56+Math.sin(a)*98}px">${n}</button>`}).join('')})}
-M.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;close();if(i==4)focus();else if(i==3)bring('water');else $('tip').textContent=`On the laptop this opens ${Q[i][0]}.`};
+function show(){menu=true;P.setAttribute('aria-expanded',true);const R=Math.min(111,(w-90)/2);go(clamp(p.x,R-20,w-R-94),clamp(p.y,R+90,h-R-92),620,()=>{if(!menu)return;act='sit';M.innerHTML=Q.map(([n,c,h],i)=>{const a=(i*40-90)*Math.PI/180;return`<button data-i="${i}" style="left:${p.x+57+Math.cos(a)*R}px;top:${p.y+56+Math.sin(a)*R}px;--c:${h}"><i class="ic" aria-hidden="true">${c}</i>${n}</button>`}).join('')})}
+M.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;close();if(i==6)focus();else if(i==5)bring('water');else $('tip').textContent=`On the laptop this opens ${Q[i][0]}.`};
 P.onpointerenter=()=>{over=true;petted=performance.now()};P.onpointerleave=()=>over=false;
 P.onpointerdown=e=>{if(walk&&due)return;drag={x:e.clientX-p.x,y:e.clientY-p.y,a:e.clientX,b:e.clientY};moved=false;walk=null;P.setPointerCapture(e.pointerId)};
 P.onpointermove=e=>{if(!drag)return;if(!moved&&Math.hypot(e.clientX-drag.a,e.clientY-drag.b)<7)return;if(!moved){moved=true;close();const s=$('say');if(s)s.hidden=true}p={x:clamp(e.clientX-drag.x,0,w-114),y:clamp(e.clientY-drag.y,60,h-108)};put()};

@@ -1,35 +1,38 @@
 // Drawing for the setup window. The controls stay real Windows buttons, check boxes and radio buttons.
-#include "live.h"
+#include "draw.h"
 #include "ui.h"
 #include <commctrl.h>
-static const Color WHITE(255, 255, 255, 255), DIM(255, 172, 181, 216), DARK(255, 40, 28, 0), PANEL(255, 30, 37, 69), PANEL2(255, 39, 47, 86), CHIP(255, 45, 53, 92), CHIP2(255, 62, 72, 118), SUN(255, 255, 214, 92), SUN2(255, 255, 229, 142);
-void ui_start() { static ULONG_PTR t; GdiplusStartupInput in; GdiplusStartup(&t, &in, 0); }
-void ui_panel(HDC dc, const RECT &r, float s, bool lit) {
-  Graphics g(dc); g.SetSmoothingMode(SmoothingModeAntiAlias); GraphicsPath p; rr(p, r.left + .5f, r.top + .5f, r.right - r.left - 1.f, r.bottom - r.top - 1.f, 13 * s);
-  SolidBrush f(PANEL); g.FillPath(&f, &p); Pen o(lit ? SUN : Color(255, 58, 67, 112), lit ? 1.8f * s : s); g.DrawPath(&o, &p);
+static const Hue BACK = 0xff000000 | UI_BACK, CARD = 0xff000000 | UI_CARD, DIM = 0xff000000 | UI_DIM, BLUE = 0xff000000 | UI_BLUE, WHITE = 0xffffffff, GREEN = 0xff32d15f, OVER = 0xff36363b, LINE = 0xff3a3a40;
+void ui_start() { static ULONG_PTR t; GdiplusStartupInput in; GdiplusStartup(&t, &in, 0); type_start(); }
+struct Sheet { Canvas c; Brush_ b; Ink k; RECT r; Sheet(const RECT &q, float s, Hue back) : c(q.right - q.left, q.bottom - q.top), b(c, s, 0, 0), k{c.bits, c.w, c.h, s, 0, 0, &b.g}, r(q) { if (c.bits) for (int i = 0; i < c.w * c.h; i++) c.bits[i] = back; } void show(HDC d) { BitBlt(d, r.left, r.top, c.w, c.h, c.dc, 0, 0, SRCCOPY); } };
+void ui_panel(HDC dc, const RECT &r, float s, bool lit) { Sheet q(r, s, BACK); if (!q.c.bits) return; float w = q.c.w / s, h = q.c.h / s; box(q.k, 0, 0, w, h, 13, CARD); if (lit) frame(q.k, 0, 0, w, h, 13, 2, BLUE); q.show(dc); }
+void ui_dog(HDC dc, const RECT &r, float s, int f) {
+  Sheet q(r, s, BACK); if (!q.c.bits) return;
+  Ink &k = q.k; float w = q.c.w / s, h = q.c.h / s, u = w / 158, e = 27 * u; box(k, 0, 0, w, h, e, 0xff2f93f7, 0xffa9e2ff); disc(k, 128 * u, 34 * u, 15 * u, 0xfffff0b0);
+  hill(k, w, h, e, 34 * u, 268 * u, 144 * u, 0xff4fbf73); hill(k, w, h, e, 126 * u, 292 * u, 160 * u, 0xff37a862); int cell = max(1, (int)(w * s * .8f / 36)); gogo_paint(q.c.bits, q.c.w, q.c.h, q.c.w / 2 - 18 * cell, (int)(148 * u * s) - 34 * cell, cell, f, false, 355, true); q.show(dc);
 }
-void ui_dog(HDC dc, int x, int y, int cell, int frame) {
-  int w = 38 * cell, h = 36 * cell; Canvas c(w, h); if (!c.bits) return;
-  for (int i = 0; i < w * h; i++) c.bits[i] = 0xff000000 | UI_BACK;
-  gogo_paint(c.bits, w, h, cell, cell, cell, frame, false, 355, true); BitBlt(dc, x, y, w, h, c.dc, 0, 0, SRCCOPY);
+void ui_alarm(HDC dc, const RECT &r, float s, const wchar_t *time, const wchar_t *what, const wchar_t *when) {
+  Sheet q(r, s, BACK); if (!q.c.bits) return;
+  Ink &k = q.k; float w = q.c.w / s, h = q.c.h / s; box(k, 0, 0, w, h, 12, CARD); icon(k, IC_BELL, 16, 0xfff59a0c, 21, h / 2); float a = say(k, time, SEMI, 14.5f, WHITE, 37, h / 2 + 5.2f), b = wide(k, when, TEXT, 12.5f); say(k, when, TEXT, 12.5f, DIM, w - 42 - b, h / 2 + 4.6f); say(k, what, TEXT, 14.5f, 0xffd9d9df, 47 + a, h / 2 + 5.2f, w - 100 - a - b); q.show(dc);
 }
-void ui_draw(HDC dc, const RECT &r, const wchar_t *t, int kind, UINT st, bool on, float s) {
-  int w = r.right - r.left, h = r.bottom - r.top; Bitmap im(w, h, PixelFormat32bppPARGB); Graphics g(&im); g.Clear(kind == UI_CROSS ? PANEL : Color(0xff000000 | UI_BACK)); // a cross sits on a panel
-  g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintAntiAlias); g.ScaleTransform(s, s);
-  float W = w / s, H = h / s; bool hover = st & (CDIS_HOT | CDIS_SELECTED), focus = st & CDIS_FOCUS; GraphicsPath p;
-  if (kind == UI_CARD) { // "Title. What it does", with a switch
-    rr(p, 1, 1, W - 2, H - 2, 13); SolidBrush f(hover ? PANEL2 : PANEL); g.FillPath(&f, &p); Pen o(focus ? WHITE : Color(255, 50, 59, 102), focus ? 2.f : 1.f); g.DrawPath(&o, &p);
-    wchar_t a[80]; lstrcpynW(a, t, 80); wchar_t *n = wcsstr(a, L". "); if (n) { *n = 0; n += 2; }
-    text(g, a, 15, FontStyleBold, WHITE, RectF(13, 6, W - 74, 22), StringAlignmentNear); if (n) text(g, n, 13, 0, DIM, RectF(13, 27, W - 70, 19), StringAlignmentNear);
-    GraphicsPath q; rr(q, W - 56, H / 2 - 12, 43, 24, 11.9f); SolidBrush k(on ? SUN : Color(255, 66, 75, 118)), b(on ? DARK : Color(255, 205, 211, 236)); g.FillPath(&k, &q); g.FillEllipse(&b, on ? W - 34 : W - 53, H / 2 - 9, 18.f, 18.f);
-  } else if (kind == UI_CROSS) {
-    if (hover || focus) { SolidBrush f(CHIP2); g.FillEllipse(&f, 1.f, 1.f, W - 2, H - 2); }
-    Pen o(hover ? WHITE : DIM, 2); float x = W / 2, y = H / 2; g.DrawLine(&o, x - 4.5f, y - 4.5f, x + 4.5f, y + 4.5f); g.DrawLine(&o, x + 4.5f, y - 4.5f, x - 4.5f, y + 4.5f);
-  } else {
-    bool sun = kind == UI_MAIN || kind == UI_STRONG || (kind == UI_CHIP && on); rr(p, 2, 2, W - 4, H - 4, min(H / 2 - 2.1f, 22.f));
-    LinearGradientBrush f(PointF(0, 0), PointF(0, H), sun ? hover ? SUN2 : Color(255, 255, 222, 120) : hover ? CHIP2 : CHIP, sun ? hover ? SUN : Color(255, 255, 200, 66) : hover ? Color(255, 54, 63, 106) : Color(255, 38, 45, 80));
-    g.FillPath(&f, &p); Pen o(focus ? WHITE : Color(60, 255, 255, 255), focus ? 2.f : 1.f); g.DrawPath(&o, &p);
-    text(g, t, kind == UI_MAIN ? 21.f : 14.5f, FontStyleBold, sun ? DARK : WHITE, RectF(0, 0, W, H - 1), StringAlignmentCenter);
-  }
-  Graphics o(dc); o.DrawImage(&im, (INT)r.left, (INT)r.top, w, h);
+void ui_badge(HDC dc, const RECT &r, float s) {
+  RECT b = {r.right - (int)(27 * s), r.top + (int)(3 * s), r.right - (int)(3 * s), r.top + (int)(27 * s)}; Sheet q(b, s, BACK); if (!q.c.bits) return;
+  GdiFlush(); BitBlt(q.c.dc, 0, 0, q.c.w, q.c.h, dc, b.left, b.top, SRCCOPY); GdiFlush(); for (int i = 0; i < q.c.w * q.c.h; i++) q.c.bits[i] |= 0xff000000; disc(q.k, 12, 12, 10.5f, BACK); disc(q.k, 12, 12, 8.8f, BLUE); icon(q.k, IB_CHECK, 10.5f, WHITE, 12, 12.3f); q.show(dc);
+}
+void ui_draw(HDC dc, const RECT &r, const wchar_t *t, int kind, UINT st, bool on, float s, int ends, const wchar_t *sign, DWORD colour) {
+  Sheet q(r, s, kind == K_CROSS ? CARD : BACK); if (!q.c.bits) return; // a cross sits on a panel
+  Ink &k = q.k; float W = q.c.w / s, H = q.c.h / s; bool over = st & (CDIS_HOT | CDIS_SELECTED), focus = st & CDIS_FOCUS;
+  if (kind == K_CARD) { // "Title. What it does", with a switch
+    float a = ends & END_TOP ? 0 : -20, b = ends & END_BOTTOM ? H : H + 20; box(k, 0, a, W, b - a, 14, over ? OVER : CARD); if (!(ends & END_BOTTOM)) box(k, 52, H - .5f, W - 52, 1, .5f, LINE);
+    box(k, 12, H / 2 - 15, 30, 30, 8.5f, mix(colour, WHITE, .14f), colour); icon(k, sign, 18, WHITE, 27, H / 2); wchar_t n[80]; lstrcpynW(n, t, 80); wchar_t *m = wcsstr(n, L". "); if (m) { *m = 0; m += 2; }
+    say(k, n, SEMI, 14.5f, WHITE, 53, H / 2 - 2.5f, W - 112); if (m) say(k, m, TEXT, 12.5f, DIM, 53, H / 2 + 15, W - 112); float x = W - 53; box(k, x, H / 2 - 12.5f, 42, 25, 12.5f, on ? GREEN : 0xff47474d); float d = on ? x + 29.5f : x + 12.5f; disc(k, d, H / 2 + .6f, 10.8f, 0x30000000); disc(k, d, H / 2, 10.5f, WHITE); if (focus) frame(k, 1, 1, W - 2, H - 2, 13, 2, BLUE);
+  } else if (kind == K_WIDGET) {
+    if (over) box(k, 0, 0, W, H, 14, CARD);
+    say(k, t, SEMI, 12.5f, on ? WHITE : DIM, 3, H - 9, W - 6, MIDDLE); if (focus) frame(k, 0, 0, W, H, 14, 2, BLUE);
+  } else if (kind == K_CROSS) { disc(k, W / 2, H / 2, W / 2 - 3, over || focus ? 0xff55555c : 0xff3b3b41); icon(k, IB_X, 12, over || focus ? WHITE : DIM, W / 2, H / 2); }
+  else if (kind == K_CHIP) { // one part of a segmented row
+    float a = ends & END_LEFT ? 0 : -20, b = ends & END_RIGHT ? W : W + 20; box(k, a, 0, b - a, H, 11, CARD); if (on) { box(k, 3, 3.6f, W - 6, H - 6, 8.5f, 0x40000000); box(k, 3, 3, W - 6, H - 6, 8.5f, 0xff5d5d64); } else if (over) box(k, 3, 3, W - 6, H - 6, 8.5f, OVER);
+    say(k, t, SEMI, 13.5f, on ? WHITE : over ? 0xffd6d6dc : DIM, 2, H / 2 + 4.8f, W - 4, MIDDLE); if (focus) frame(k, 3, 3, W - 6, H - 6, 8.5f, 2, BLUE);
+  } else { bool blue = kind == K_MAIN || kind == K_STRONG; float e = kind == K_MAIN ? 17 : 13; box(k, 0, 0, W, H, e, blue ? over ? 0xff5aabff : 0xff469fff : over ? OVER : CARD, blue ? over ? 0xff2f86f5 : 0xff1c78ee : 0); if (focus) frame(k, 1.5f, 1.5f, W - 3, H - 3, e - 1.5f, 2, blue ? 0xc0ffffff : BLUE); say(k, t, SEMI, kind == K_MAIN ? 19.f : 14.5f, WHITE, 6, H / 2 + (kind == K_MAIN ? 6.8f : 5.2f), W - 12, MIDDLE); }
+  q.show(dc);
 }

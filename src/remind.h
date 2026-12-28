@@ -2,7 +2,7 @@
 // brings the message, and the app ends again. Nothing runs in between.
 #pragma once
 #include <windows.h>
-enum { WATER = 1, BREAK = 2, ALARM = 10, ALARMS = 8, TRY = 90, LATER = 100 }; // ALARM + 0 to 7; LATER + any of them: "in 10 minutes"
+enum { WATER = 1, BREAK = 2, PLANNED = 3, ALARM = 10, ALARMS = 8, TRY = 90, LATER = 100 }; // ALARM + 0 to 7; LATER + any of them: "in 10 minutes"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -13,6 +13,8 @@ int remind_add(const wchar_t *words, wchar_t usual); // 0 done, 1 no time in it,
 void remind_remove(int i);
 BOOL remind_any(void);
 void remind_forget(void);
+void remind_plan(void);                            // tells Windows when the next planned time is
+BOOL remind_plan_on(void); void remind_plan_set(BOOL on);
 int remind_due(HINSTANCE h, int id);               // what the scheduler starts
 #ifdef __cplusplus
 }
@@ -25,4 +27,6 @@ void remind_clock(int minutes, wchar_t *out, int n);
 bool remind_read(int id, Due &d);                  // what to say; false when it is gone
 void remind_done(int id, Due &d);                  // counts the glass, forgets a one-off, fills in the thanks
 void remind_later(int id, int minutes);
+bool remind_more();                                // another planned time is due as well
+inline bool remind_loud(int id) { int b = id % LATER; return b >= ALARM || b == PLANNED; } // comes even over a full screen
 #endif

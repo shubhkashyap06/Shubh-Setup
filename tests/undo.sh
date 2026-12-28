@@ -23,7 +23,7 @@ for i in 1 2 3 4 5 6 7 8; do if app /alarm 6 pm gym; then break; fi; sleep 1; do
 
 if [ -n "$OLD" ]; then # OLD=path of an earlier version: upgrade from it
   timeout 60 wine "$OLD" /apply 2>/dev/null
-  is "the old version is on" "$(find "$WINEPREFIX/" -name 'Bindu.lnk' | wc -l)" 1
+  [ "$(links)" -ge 7 ] || { echo "FAIL the old version did not start"; exit 1; }
 fi
 app /apply
 app /apply   # a second run must not overwrite the saved originals
@@ -39,7 +39,8 @@ is "old temp file gone" "$(ls "$TMPD/old/sub/a.txt" "$TMPD/mixed/old.txt" 2>/dev
 is "new temp file kept" "$(ls "$TMPD/mixed/new.txt" | wc -l)" 1
 is "linked folder untouched" "$(ls "$WINEPREFIX/outside/keep.txt" | wc -l)" 1
 is "taskbar state saved" "$(val "$OWN" Taskbar | wc -w)" 1
-is "shortcuts made" "$(links)" 8
+is "shortcuts made" "$(links)" 10
+is "the planner and the widgets have theirs" "$(find "$WINEPREFIX/" -name 'Planner.lnk' -o -name 'Widgets.lnk' | wc -l)" 2
 is "the dog has his shortcut" "$(find "$WINEPREFIX/" -name 'Gogo.lnk' | wc -l)" 1
 is "nothing left of Bindu" "$(find "$WINEPREFIX/" -name 'Bindu.lnk' | wc -l)" 0
 is "water every hour" "$(val "$OWN\\Reminders" Water)" 0x3c
@@ -50,6 +51,12 @@ app /alarm call home at 9:30 pm weekdays
 is "a second alarm" "$(val "$OWN\\Reminders" Alarm2 | cut -d'|' -f1,2)" '2130|W'
 is "Windows has it too" "$(tasks)" 4
 app /alarm no time in this || is "an alarm without a time is refused" $? 1
+PLAN="$(find "$WINEPREFIX/drive_c/users" -maxdepth 2 -name Documents | grep -v Public | head -1)/Shubh Planner.json"
+app /add gym at 6 pm every weekday
+is "a typed plan is in the plan file" "$(grep -c '"Gym"' "$PLAN")" 1
+is "Windows has the next planned time" "$(tasks)" 5
+is "and the app knows which one" "$(val "$OWN\\Reminders" PlanNext | wc -c)" 13
+app /add || is "nothing typed, nothing added" $? 1
 setreg 'HKCU\Software\Microsoft\Windows\DWM' AccentColor REG_DWORD 0x999999 # as Windows would
 is "nothing starts with Windows" "$(val 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' ShubhSetup)$(val 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' 'Shubh')" ""
 
@@ -63,4 +70,5 @@ is "badges restored" "$(val "$ADV" TaskbarBadges)" 0x1
 is "own key removed" "$(timeout 30 wine reg query "$OWN" >/dev/null 2>&1 && echo there || echo gone)" gone
 is "reminders removed from Windows" "$(tasks)" 0
 is "no files left" "$(find "$WINEPREFIX/" -path '*Shubh*Setup*' | wc -l)" 0
+is "your plans stay" "$(grep -c '"Gym"' "$PLAN")" 1
 echo "All good."
