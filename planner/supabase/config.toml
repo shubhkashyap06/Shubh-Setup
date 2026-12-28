@@ -1,0 +1,4 @@
+project_id = "shubh-planner"
+
+[functions.calendar]
+verify_jwt = false   # it asks Supabase itself who is calling

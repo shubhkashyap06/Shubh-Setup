@@ -1,0 +1,1 @@
+WP.app.start();
