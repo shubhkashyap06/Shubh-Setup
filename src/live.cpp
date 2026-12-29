@@ -2,6 +2,7 @@
 #include "live.h"
 #include "engine.h"
 #include "plan.h"
+#include "sync.h"
 #include "widgets.h"
 #include <shlobj.h>
 #include <dwmapi.h>
@@ -154,7 +155,7 @@ static void second() {
   if (!focusing()) KillTimer(liveHost, 1);
   island_draw(); widgets_second();
 }
-static void minutes() { SYSTEMTIME t; GetLocalTime(&t); if (widgets_open()) SetTimer(liveHost, 3, (60 - t.wSecond) * 1000 + 60, 0); else KillTimer(liveHost, 3); }
+static void minutes() { SYSTEMTIME t; GetLocalTime(&t); sync_watch(widgets_open() ? 2 : 0); if (widgets_open()) SetTimer(liveHost, 3, (60 - t.wSecond) * 1000 + 60, 0); else KillTimer(liveHost, 3); }
 
 // Step aside for full-screen games, videos and slides.
 static void hide(bool on) {
@@ -178,7 +179,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
   case WM_CREATE: SHAppBarMessage(ABM_NEW, &d); return 0;           // only to be told about full-screen programs
   case WM_APP: toggle((int)a); return 0;
   case WM_APP + 2: dog_tell((int)a); return 0;
-  case WM_APP + 3: widgets_choice(); closed(); return 0;
+  case WM_APP + 3: widgets_choice(); minutes(); closed(); return 0;
   case WM_TIMER: if (a == 1) second(); else if (a == 2) { KillTimer(w, 2); focus_stop(true); } else if (a == 3) { widgets_minute(); minutes(); } return 0;
   case WM_APP + 1: if (a == ABN_FULLSCREENAPP) hide(b != 0); return 0;
   case WM_CLOSE: if (islandW) island_toggle(); dog_close(); widgets_close(); closed(); return 0;
@@ -200,5 +201,6 @@ extern "C" int live(HINSTANCE h, int mode, int due) {
   if (due) dog_tell(due); else toggle(mode);
   MSG m; while (GetMessageW(&m, 0, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); }
   if (k) UnhookWinEvent(k);
+  sync_finish(6000);
   GdiplusShutdown(tk); return 0;
 }

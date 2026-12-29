@@ -1,10 +1,8 @@
-// Puts the whole planner into one page, for the laptop app and for people who like a single file: node tools/pack.mjs out.html
+// Puts the planner's files into one package, which the laptop app carries inside: node tools/pack.mjs out.bin
+// PLANNER_CONFIG=other.json takes another config.json, to try things.
+// For each file: two bytes for the length of its name, the name, four bytes for its size, the file
 import { readFileSync, writeFileSync } from 'node:fs';
-const root = new URL('..', import.meta.url), text = f => readFileSync(new URL(f, root), 'utf8'), TYPES = { jpg: 'image/jpeg', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
-const data = f => `data:${TYPES[f.split('.').pop()]};base64,${readFileSync(new URL(f, root)).toString('base64')}`;
-let page = text('index.html');
-page = page.replace(/<link rel="(manifest|preload|apple-touch-icon)"[^>]*>\n/g, '').replace(/href="(icons\/favicon\.png)"/, (_, f) => `href="${data(f)}"`);
-page = page.replace('<link rel="stylesheet" href="styles.css">', () => `<style>\n${text('styles.css').replace(/url\(((?:img|fonts)\/[^)]+)\)/g, (_, f) => `url(${data(f)})`)}</style>`);
-page = page.replace(/<script src="(js\/[a-z]+\.js)"><\/script>/g, (_, f) => `<script>\n${text(f).replace(/'(img\/[^']+)'/g, (_, g) => `'${data(g)}'`)}</script>`);
-if (/(src|href)="(js|img|icons|fonts|styles)/.test(page.replace(/data:[^"')]+/g, ''))) throw new Error('something was left outside');
-writeFileSync(process.argv[2] || 'planner.html', page); console.log(process.argv[2] || 'planner.html', page.length);
+import { files } from './stamp.mjs';
+const root = new URL('..', import.meta.url), out = [], skip = /^(manifest|icons\/(?!favicon))/;
+for (const f of files().filter(f => !skip.test(f))) { let d = f === 'config.json' && process.env.PLANNER_CONFIG ? readFileSync(process.env.PLANNER_CONFIG) : readFileSync(new URL(f, root)); if (f === 'index.html') d = Buffer.from(String(d).replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '')); const n = Buffer.from(f), h = Buffer.alloc(6 + n.length); h.writeUInt16LE(n.length); n.copy(h, 2); h.writeUInt32LE(d.length, 2 + n.length); out.push(h, d); }
+const all = Buffer.concat(out); writeFileSync(process.argv[2] || 'planner.bin', all); console.log(process.argv[2] || 'planner.bin', all.length, 'bytes');

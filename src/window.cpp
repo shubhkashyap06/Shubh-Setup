@@ -5,6 +5,7 @@
 #include "remind.h"
 #include "plan.h"
 #include "widgets.h"
+#include "sync.h"
 #include "ui.h"
 #include "draw.h"
 #include <commctrl.h>
@@ -51,7 +52,7 @@ static void words() { // every text that holds his name
                    : L"I live on your desktop. I remind you to drink water, take breaks and do what you planned, and I open your apps.");
   swprintf(t, 200, L"Show %ls and the island", n); put(CALL, t); put(CALL2, t);
   for (auto &c : CARDS) if (c.g == (int)G_DOG) { swprintf(t, 200, c.t, n); put(CARD + G_DOG, t); }
-  if (page == P_PLAN) { wchar_t p[80]; if (planner_ready(p)) swprintf(t, 200, L"Found it: %ls. It opens as its own app, never at startup.", p); else wcscpy(t, L"It opens as its own app, never at startup. It asks for your planner page once."); put(T_PLAN, t); }
+  if (page == P_PLAN) put(T_PLAN, sync_on() ? L"In sync with your phone and the web." : L"It opens as its own app, never at startup. To have it on your phone too, sign in there.");
   put(T_NOTE, set ? L"Flip a switch to change it right away. Some show after you sign out and back in." : L"Everything switched on here happens when you press Set up my laptop.");
 }
 static bool has_alarms() { Alarm a; for (int i = 0; i < ALARMS; i++) if (remind_alarm(i, a)) return true; return false; }
@@ -222,7 +223,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
       wchar_t t[80]; SetCursor(LoadCursor(0, IDC_WAIT)); swprintf(t, 80, L"Done. %.1f MB freed.", clean() / 1048576.0); play(HAPPY); MessageBoxW(w, t, APP, MB_ICONINFORMATION); break; }
     case STARTUP: ShellExecuteW(w, 0, L"ms-settings:startupapps", 0, 0, SW_SHOWNORMAL); break;
     case UNDO: {
-      if (MessageBoxW(w, L"Put all your old settings back?\n\nThis also removes your reminders and alarms. Your plans stay in your Documents folder, in the file Shubh Planner.", APP, MB_YESNO | MB_ICONQUESTION) != IDYES) break;
+      if (MessageBoxW(w, L"Put all your old settings back?\n\nThis also removes your reminders and alarms and signs you out. Your plans stay in your Documents folder, in the file Shubh Planner.", APP, MB_YESNO | MB_ICONQUESTION) != IDYES) break;
       SetCursor(LoadCursor(0, IDC_WAIT)); int bad = undo(ALL); load(); wchar_t n[NAME_ROOM]; name_get(n); SetWindowTextW(get(NAME), n); turn(P_DOG); play(CRY, 5000);
       MessageBoxW(w, bad ? L"Windows kept some of the changes. Press Undo everything again after a restart." : L"Everything is back to how it was.\n\nSign out and back in once to see it.", APP, bad ? MB_ICONWARNING : MB_ICONINFORMATION); } }
     return 0; }

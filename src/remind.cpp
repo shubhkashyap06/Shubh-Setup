@@ -1,6 +1,7 @@
 #include "engine.h"
 #include "remind.h"
 #include "plan.h"
+#include "sync.h"
 #include <initguid.h>
 #include <taskschd.h>
 #include <powrprof.h>
@@ -113,11 +114,12 @@ BOOL remind_plan_on(void) { return number(L"Plan", 1) != 0; }
 void remind_plan_set(BOOL on) { if (on == remind_plan_on()) return; number_set(L"Plan", on); remind_plan(); plan_tell(); }
 static void word(const wchar_t *name, wchar_t *v, DWORD bytes) { DWORD z = bytes; if (RegGetValueW(HKEY_CURRENT_USER, KEY, name, RRF_RT_REG_SZ, 0, v, &z)) *v = 0; }
 static void word_set(const wchar_t *name, const wchar_t *v) { RegSetKeyValueW(HKEY_CURRENT_USER, KEY, name, REG_SZ, v, (DWORD)(wcslen(v) + 1) * 2); }
-void remind_plan(void) {
-  wchar_t was[24], now[24] = L""; int d, m; word(L"PlanNext", was, sizeof was); plan_load(); SYSTEMTIME t = {};
-  if (plan() && remind_plan_on() && plan_next(today(), minute_now(), d, m)) { int y, mo, k; day_parts(d, y, mo, k); t.wYear = y; t.wMonth = mo; t.wDay = k; t.wHour = m / 60; t.wMinute = m % 60; swprintf(now, 24, L"%04d%02d%02d%02d%02d", y, mo, k, t.wHour, t.wMinute); }
-  if (!wcscmp(was, now)) return;
-  if (*now) { if (SUCCEEDED(put_task(PLANNED, t, 0, 'O'))) word_set(L"PlanNext", now); } else { drop_task(PLANNED); RegDeleteKeyValueW(HKEY_CURRENT_USER, KEY, L"PlanNext"); }
+void remind_plan(void) { // the thread that syncs calls this too, so it reads a plan of its own
+  bool mine = plan_lock(5000); Json own; const J *p = plan_read(own); wchar_t was[24], now[24] = L""; int d, m; word(L"PlanNext", was, sizeof was); SYSTEMTIME t = {};
+  if (p && remind_plan_on() && plan_next(today(), minute_now(), d, m, p)) { int y, mo, k; day_parts(d, y, mo, k); t.wYear = y; t.wMonth = mo; t.wDay = k; t.wHour = m / 60; t.wMinute = m % 60; swprintf(now, 24, L"%04d%02d%02d%02d%02d", y, mo, k, t.wHour, t.wMinute); }
+  if (!p || !wcscmp(was, now)) {}
+  else if (*now) { if (SUCCEEDED(put_task(PLANNED, t, 0, 'O'))) word_set(L"PlanNext", now); } else { drop_task(PLANNED); RegDeleteKeyValueW(HKEY_CURRENT_USER, KEY, L"PlanNext"); }
+  if (mine) plan_leave();
 }
 static wchar_t ringing[80]; // which one he is showing: "id@minutes"
 static bool same_alarm(int time, const wchar_t *title) { Alarm a; for (int i = 0; i < ALARMS; i++) if (remind_alarm(i, a) && a.time == time && !lstrcmpiW(a.text, title)) return true; return false; } // his own alarm says it already
@@ -182,7 +184,7 @@ int remind_due(HINSTANCE h, int id) {
     }
     LASTINPUTINFO i = {sizeof i}; GetLastInputInfo(&i); if (GetTickCount() - i.dwTime > 5 * 60000) return 0; // you are away, so you have your break
     QUERY_USER_NOTIFICATION_STATE q; if (SUCCEEDED(SHQueryUserNotificationState(&q)) && (q == QUNS_BUSY || q == QUNS_RUNNING_D3D_FULL_SCREEN || q == QUNS_PRESENTATION_MODE)) return 0;
-  } else if (b == PLANNED) { remind_plan(); if (id < LATER && !remind_more()) return 0; // the next one first, so nothing is lost
+  } else if (b == PLANNED) { sync_quick(4000); remind_plan(); if (id < LATER && !remind_more()) return 0; // the next one first, so nothing is lost
   } else if (b != TRY) {
     Alarm a; if (!remind_alarm(b - ALARM, a)) { drop_task(b); return 0; }
     SYSTEMTIME n; GetLocalTime(&n); int late = (n.wHour * 60 + n.wMinute - a.time + 1440) % 1440;

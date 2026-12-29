@@ -2,6 +2,7 @@
 #include "engine.h"
 #include "remind.h"
 #include "say.h"
+#include "sync.h"
 #include <shlobj.h>
 #include <math.h>
 #include <stdio.h>
@@ -79,13 +80,15 @@ static void write(Out &o, const J *v, int d) {
   if (v->t == J::ARR || v->t == J::OBJ) {
     bool obj = v->t == J::OBJ; if (!v->first) { o.add(obj ? L"{}" : L"[]", 2); return; }
     o.add(obj ? L"{" : L"[", 1);
-    for (const J *c = v->first; c; c = c->next) { o.add(L"\n", 1); for (int i = 0; i <= d; i++) o.add(L" ", 1); if (obj) { write_text(o, c->k ? c->k : L""); o.add(L": ", 2); } write(o, c, d + 1); if (c->next) o.add(L",", 1); }
-    o.add(L"\n", 1); for (int i = 0; i < d; i++) o.add(L" ", 1);
+    for (const J *c = v->first; c; c = c->next) { if (d >= 0) o.add(L"\n", 1); for (int i = 0; i <= d; i++) o.add(L" ", 1); if (obj) { write_text(o, c->k ? c->k : L""); o.add(L": ", d < 0 ? 1 : 2); } write(o, c, d < 0 ? d : d + 1); if (c->next) o.add(L",", 1); } // d < 0: on one line
+    if (d >= 0) o.add(L"\n", 1); for (int i = 0; i < d; i++) o.add(L" ", 1);
     o.add(obj ? L"}" : L"]", 1); return;
   }
   if (v->t == J::STR) write_text(o, v->s); else o.add(v->t == J::NUM ? v->s : v->t == J::BOOL ? v->b ? L"true" : L"false" : L"null");
 }
 wchar_t *Json::text(const J *v) { Out o = {}; o.add(L"", 0); write(o, v, 0); return o.p; }
+wchar_t *Json::line(const J *v) { Out o = {}; o.add(L"", 0); write(o, v, -1); return o.p; }
+J *Json::copy(const J *v) { J *n = make(v->t); n->b = v->b; n->n = v->n; if (v->t == J::STR || v->t == J::NUM) n->s = keep(v->s); for (const J *c = v->first; c; c = c->next) { J *x = copy(c); if (c->k) x->k = keep(c->k); push(n, x); } return n; }
 J *at(const J *o, const wchar_t *k) { if (o && o->t == J::OBJ) for (J *v = o->first; v; v = v->next) if (v->k && !wcscmp(v->k, k)) return v; return nullptr; }
 const wchar_t *str_at(const J *o, const wchar_t *k) { J *v = at(o, k); return v && v->t == J::STR ? v->s : L""; }
 double num_at(const J *o, const wchar_t *k, double none) { J *v = at(o, k); return v && v->t == J::NUM ? v->n : none; }
@@ -118,9 +121,10 @@ UINT plan_message() { static UINT m = RegisterWindowMessageW(L"ShubhSetupPlan");
 void plan_path(wchar_t *o) { if (FAILED(SHGetFolderPathW(0, CSIDL_PERSONAL | CSIDL_FLAG_CREATE, 0, 0, o))) *o = 0; wcscat(o, L"\\Shubh Planner.json"); }
 bool plan_exists() { wchar_t p[MAX_PATH + 40]; plan_path(p); return GetFileAttributesW(p) != INVALID_FILE_ATTRIBUTES; }
 const J *plan() { return data; }
+bool plan_held() { return held; }
 J *plan_edit() { return data; }
 static J *inside(J *root) { J *d = at(root, L"data"); return !wcscmp(str_at(root, L"app"), L"ambitious-planner") && d && d->t == J::OBJ ? d : at(root, L"items") && at(root, L"profile") ? root : nullptr; }
-static wchar_t *slurp(const wchar_t *path) { // the whole file as text
+wchar_t *file_text(const wchar_t *path) { // the whole file as text
   HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, 0, OPEN_EXISTING, 0, 0); if (f == INVALID_HANDLE_VALUE) return nullptr;
   DWORD n = GetFileSize(f, 0), got = 0; char *a = n < 200000000 ? (char *)malloc(n + 1) : nullptr; wchar_t *w = nullptr;
   if (a && ReadFile(f, a, n, &got, 0) && got == n) { char *s = a; if (n >= 3 && !memcmp(a, "\xef\xbb\xbf", 3)) { s += 3; n -= 3; } int k = n ? MultiByteToWideChar(CP_UTF8, 0, s, n, 0, 0) : 0; w = (wchar_t *)malloc((k + 1) * sizeof(wchar_t)); if (w) { if (k) MultiByteToWideChar(CP_UTF8, 0, s, n, w, k); w[k] = 0; } }
@@ -130,14 +134,10 @@ bool plan_load() {
   wchar_t p[MAX_PATH + 40]; plan_path(p); WIN32_FILE_ATTRIBUTE_DATA a; broken = held = false;
   if (!GetFileAttributesExW(p, GetFileExInfoStandard, &a)) { bool had = data != nullptr; planDoc.clear(); data = nullptr; bytes = 0; return had; }
   if (data && a.nFileSizeLow == bytes && !CompareFileTime(&a.ftLastWriteTime, &stamp)) return false;
-  wchar_t *t = slurp(p); if (!t) { held = true; return false; }
+  wchar_t *t = file_text(p); if (!t) { held = true; return false; }
   Json test; J *d = test.read(t) ? inside(test.root) : nullptr;
   if (!d) { broken = true; free(t); return false; }
   planDoc.read(t); data = inside(planDoc.root); free(t); stamp = a.ftLastWriteTime; bytes = a.nFileSizeLow; return true;
-}
-static void fresh() { // an empty plan. What is left out here the planner fills in by itself
-  planDoc.read(L"{\"app\": \"ambitious-planner\", \"v\": 1, \"saved\": \"\", \"data\": {\"v\": 1, \"profile\": {}, \"items\": [], \"water\": {}, \"habits\": [], \"goals\": [], \"focus\": {\"sessions\": [], \"active\": null}, \"journal\": {}, \"workout\": {}}}");
-  data = inside(planDoc.root);
 }
 static bool own(wchar_t *p, const wchar_t *name) { if (FAILED(SHGetFolderPathW(0, CSIDL_LOCAL_APPDATA, 0, 0, p))) return false; wcscat(p, L"\\ShubhSetup"); CreateDirectoryW(p, 0); wcscat(p, name); return true; }
 void plan_forget() { wchar_t p[MAX_PATH + 60]; if (own(p, L"\\Planner copy.json")) DeleteFileW(p); }
@@ -146,34 +146,47 @@ static void daily(const wchar_t *p) { // once a day, before the first change, th
   if (GetFileAttributesExW(c, GetFileExInfoStandard, &a) && FileTimeToLocalFileTime(&a.ftCreationTime, &f) && FileTimeToSystemTime(&f, &s) && s.wDay == n.wDay && s.wMonth == n.wMonth && s.wYear == n.wYear) return;
   DeleteFileW(c); if (CopyFileW(p, c, FALSE)) { HANDLE h = CreateFileW(c, FILE_WRITE_ATTRIBUTES, 7, 0, OPEN_EXISTING, 0, 0); if (h != INVALID_HANDLE_VALUE) { GetSystemTimeAsFileTime(&f); SetFileTime(h, &f, 0, &f); CloseHandle(h); } }
 }
-static bool put_file(const wchar_t *text) {
-  wchar_t p[MAX_PATH + 40], t[MAX_PATH + 50]; plan_path(p); swprintf(t, MAX_PATH + 50, L"%ls.new", p); int k = (int)wcslen(text), n = WideCharToMultiByte(CP_UTF8, 0, text, k, 0, 0, 0, 0); char *a = (char *)malloc(n + 1); if (!a) return false;
-  WideCharToMultiByte(CP_UTF8, 0, text, k, a, n, 0, 0); HANDLE f = CreateFileW(t, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); DWORD done = 0; bool ok = f != INVALID_HANDLE_VALUE && WriteFile(f, a, n, &done, 0) && (int)done == n && FlushFileBuffers(f);
+static bool put_new(const wchar_t *path, const wchar_t *text) { // next to it first
+  int k = (int)wcslen(text), n = WideCharToMultiByte(CP_UTF8, 0, text, k, 0, 0, 0, 0); char *a = (char *)malloc(n + 1); if (!a) return false;
+  WideCharToMultiByte(CP_UTF8, 0, text, k, a, n, 0, 0); HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); DWORD done = 0; bool ok = f != INVALID_HANDLE_VALUE && WriteFile(f, a, n, &done, 0) && (int)done == n && FlushFileBuffers(f);
   if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
-  free(a); if (!ok) { DeleteFileW(t); return false; }
-  if (broken) { wchar_t w[MAX_PATH + 60]; swprintf(w, MAX_PATH + 60, L"%.*ls (unreadable).json", (int)wcslen(p) - 5, p); MoveFileExW(p, w, MOVEFILE_REPLACE_EXISTING); broken = false; } else daily(p);
-  for (int i = 0; i < 12; i++) { if (MoveFileExW(t, p, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return true; Sleep(40); } // a sync program may hold it for a moment
-  DeleteFileW(t); return false;
+  free(a); if (!ok) DeleteFileW(path); return ok;
 }
+static bool swap_in(const wchar_t *from, const wchar_t *to) { for (int i = 0; i < 12; i++) { if (MoveFileExW(from, to, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return true; Sleep(40); } DeleteFileW(from); return false; } // another program may hold it for a moment
+bool file_put(const wchar_t *path, const wchar_t *text) { wchar_t t[MAX_PATH + 60]; swprintf(t, MAX_PATH + 60, L"%ls.new", path); return put_new(t, text) && swap_in(t, path); }
+static bool put_file(const wchar_t *text, bool bad) { // bad: what is there now is no plan, so it is put aside
+  wchar_t p[MAX_PATH + 40], t[MAX_PATH + 50]; plan_path(p); swprintf(t, MAX_PATH + 50, L"%ls.new", p); if (!put_new(t, text)) return false;
+  if (bad) { wchar_t w[MAX_PATH + 60]; swprintf(w, MAX_PATH + 60, L"%.*ls (unreadable).json", (int)wcslen(p) - 5, p); MoveFileExW(p, w, MOVEFILE_REPLACE_EXISTING); } else daily(p);
+  return swap_in(t, p);
+}
+void plan_stamp(wchar_t *o) { wchar_t p[MAX_PATH + 40]; plan_path(p); WIN32_FILE_ATTRIBUTE_DATA a; if (!GetFileAttributesExW(p, GetFileExInfoStandard, &a)) { wcscpy(o, L"none"); return; } swprintf(o, 40, L"%08lx%08lx-%lx", a.ftLastWriteTime.dwHighDateTime, a.ftLastWriteTime.dwLowDateTime, a.nFileSizeLow); }
+double plan_came() { wchar_t p[MAX_PATH + 40]; plan_path(p); WIN32_FILE_ATTRIBUTE_DATA a; if (!GetFileAttributesExW(p, GetFileExInfoStandard, &a)) return 0; auto ms = [](FILETIME f) { return (double)((((ULONGLONG)f.dwHighDateTime << 32 | f.dwLowDateTime) - 116444736000000000ULL) / 10000); }; return max(ms(a.ftLastWriteTime), ms(a.ftCreationTime)); } // a copied file keeps the day it was written, but not the day it was made
+bool plan_lock(int ms) { if (!gate) gate = CreateMutexW(0, FALSE, L"Local\\ShubhSetupPlan"); return WaitForSingleObject(gate, ms) != WAIT_TIMEOUT; }
+static const wchar_t *BLANK = L"{\"app\": \"ambitious-planner\", \"v\": 1, \"saved\": \"\", \"data\": {\"v\": 1, \"profile\": {}, \"items\": [], \"water\": {}, \"habits\": [], \"goals\": [], \"focus\": {\"sessions\": [], \"active\": null}, \"journal\": {}, \"workout\": {}}}"; // what is left out here the planner fills in by itself
+J *plan_read(Json &d, bool *bad) {
+  wchar_t p[MAX_PATH + 40]; plan_path(p); wchar_t *t = file_text(p); for (int i = 0; !t && i < 20 && plan_exists(); i++) { Sleep(50); t = file_text(p); } if (!t && plan_exists()) return nullptr;
+  J *r = t && d.read(t) ? inside(d.root) : nullptr; if (bad) *bad = t && !r; free(t); if (!r) { d.read(BLANK); r = inside(d.root); } return r;
+}
+static void dated(Json &d) { SYSTEMTIME t; GetSystemTime(&t); wchar_t s[32]; swprintf(s, 32, L"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds); if (at(d.root, L"data")) d.put(d.root, L"saved", d.str(s)); }
+bool plan_write(Json &d, bool bad) { dated(d); wchar_t *t = Json::text(d.root); bool ok = put_file(t, bad); free(t); return ok; }
 void plan_tell() { PostMessageW(HWND_BROADCAST, plan_message(), GetCurrentProcessId(), 0); }
 bool plan_open() {
-  if (!gate) gate = CreateMutexW(0, FALSE, L"Local\\ShubhSetupPlan");
-  if (WaitForSingleObject(gate, 3000) == WAIT_TIMEOUT) return false;
+  if (!plan_lock(3000)) return false;
   plan_load(); for (int i = 0; held && i < 20; i++) { Sleep(50); plan_load(); }
   if (held) { ReleaseMutex(gate); return false; }
-  if (!data || broken) fresh();
-  return true;
+  if (!data || broken) { planDoc.read(BLANK); data = inside(planDoc.root); }
+  wchar_t s[40]; plan_stamp(s); sync_before(data, s); return true;
+}
+static bool saved(bool ok) {
+  bytes = 0; plan_load(); for (int i = 0; ok && held && i < 20; i++) { Sleep(50); plan_load(); }
+  if (ok) { wchar_t s[40]; plan_stamp(s); sync_after(held ? nullptr : data, s); } ReleaseMutex(gate); if (ok) { plan_tell(); remind_plan(); } return ok;
 }
 void plan_leave() { ReleaseMutex(gate); }
-bool plan_save() {
-  SYSTEMTIME t; GetSystemTime(&t); wchar_t s[32]; swprintf(s, 32, L"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, t.wMilliseconds);
-  if (data != planDoc.root) planDoc.put(planDoc.root, L"saved", planDoc.str(s));
-  wchar_t *o = Json::text(planDoc.root); bool ok = put_file(o); free(o); bytes = 0; plan_load(); ReleaseMutex(gate); if (ok) { plan_tell(); remind_plan(); } return ok;
-}
-bool plan_take(const wchar_t *text) {
-  Json j; if (!j.read(text) || !inside(j.root)) return false;
-  if (!plan_open()) return false;
-  bool ok = put_file(text); bytes = 0; plan_load(); ReleaseMutex(gate); if (ok) { plan_tell(); remind_plan(); } return ok;
+bool plan_save() { dated(planDoc); wchar_t *o = Json::text(planDoc.root); bool ok = put_file(o, broken); free(o); return saved(ok); }
+bool plan_take(const wchar_t *text, Json &base, bool &mixed) {
+  mixed = false; Json j; J *mine = j.read(text) ? inside(j.root) : nullptr; if (!mine || !plan_open()) return false;
+  Recs now, knew, page; now.cut(data); if (base.root) knew.cut(inside(base.root)); mixed = !now.same(knew); if (!mixed) return saved(put_file(text, broken)); // the usual case
+  page.cut(mine); recs_changed(knew, page, [&](const wchar_t *p, const Rec *r) { rec_put(planDoc, data, p, r ? r->v : nullptr, r ? r->i : -1); }); return plan_save(); // the phone or a widget was faster: only what changed in the page goes in
 }
 static const wchar_t *new_id() { static wchar_t o[24]; static unsigned n = GetTickCount() ^ GetCurrentProcessId() * 2654435761u; ULONGLONG v = (ULONGLONG)now_ms(); wchar_t *p = o + 23; *p = 0; n = n * 1664525 + 1013904223;
   unsigned r = n ^ n >> 13; for (int i = 0; i < 6; i++) { *--p = L"0123456789abcdefghijklmnopqrstuvwxyz"[r % 36]; r = r / 36 + n; } while (v) { *--p = L"0123456789abcdefghijklmnopqrstuvwxyz"[v % 36]; v /= 36; } return p; }
@@ -237,8 +250,8 @@ void plan_tick(const wchar_t *id, int day) {
     bool on = !on_at(it, L"done"); wchar_t t[11]; day_text(today(), t); planDoc.put(it, L"done", planDoc.yes(on)); planDoc.put(it, L"doneAt", on ? planDoc.str(t) : planDoc.make(J::NIL));
   });
 }
-bool plan_next(int day, int minute, int &d, int &m) {
-  const J *l = at(data, L"items"); if (!l) return false;
+bool plan_next(int day, int minute, int &d, int &m, const J *of) {
+  const J *l = at(of ? of : data, L"items"); if (!l) return false;
   for (int k = day; k < day + 40; k++) {
     int best = 9999; for (const J *it = l->first; it; it = it->next) { int t = time_on(it, k); if (t >= 0 && t < best && (k > day || t > minute) && occurs(it, k) && !done_on(it, k)) best = t; }
     if (best < 9999) { d = k; m = best; return true; }
@@ -351,9 +364,10 @@ static double fEnd = 0, fLen = 0, fStart = 0; static bool fOver = false; // mill
 int focus_left() { double n = now_ms(); return fEnd > n ? (int)ceil((fEnd - n) / 1000) : 0; }
 int focus_length() { return (int)(fLen / 1000); }
 static int day_of_ms(double ms) { ULONGLONG v = (ULONGLONG)ms * 10000 + 116444736000000000ULL; FILETIME f = {(DWORD)v, (DWORD)(v >> 32)}, l; SYSTEMTIME t; FileTimeToLocalFileTime(&f, &l); FileTimeToSystemTime(&l, &t); return day_from(t.wYear, t.wMonth, t.wDay); }
+static void based(double ms, wchar_t *o) { wchar_t t[24], *p = t + 23; *p = 0; ULONGLONG v = (ULONGLONG)ms; do { *--p = L"0123456789abcdefghijklmnopqrstuvwxyz"[v % 36]; v /= 36; } while (v); swprintf(o, 24, L"f%ls", p); } // the same on every device, so that one timer is saved once
 static void session(J *d, double ms, double end) {
   J *f = need(d, L"focus", J::OBJ), *a = at(f, L"active"); int m = (int)(ms / 60000 + .5); if (m >= 1) {
-    J *s = Json::push(need(f, L"sessions", J::ARR), planDoc.make(J::OBJ)); wchar_t t[11]; day_text(day_of_ms(end), t); planDoc.put(s, L"id", planDoc.str(new_id())); planDoc.put(s, L"date", planDoc.str(t)); planDoc.put(s, L"minutes", planDoc.num(m)); planDoc.put(s, L"label", planDoc.str(str_at(a, L"label"))); planDoc.put(s, L"at", planDoc.num(end)); }
+    J *s = Json::push(need(f, L"sessions", J::ARR), planDoc.make(J::OBJ)); wchar_t t[11], id[24]; day_text(day_of_ms(end), t); based(num_at(a, L"start", end), id); planDoc.put(s, L"id", planDoc.str(id)); planDoc.put(s, L"date", planDoc.str(t)); planDoc.put(s, L"minutes", planDoc.num(m)); planDoc.put(s, L"label", planDoc.str(str_at(a, L"label"))); planDoc.put(s, L"at", planDoc.num(end)); }
   planDoc.put(f, L"active", planDoc.make(J::NIL));
 }
 void focus_start(int minutes) {

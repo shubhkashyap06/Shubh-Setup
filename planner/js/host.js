@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var H = window.ShubhHost; if (!H) return;
-  var WP = window.WP = window.WP || {}, KEY = 'ambitiousPlanner.v2', first = H.first || {}, remind = !!first.remind, store = null, late = 0;
+  var WP = window.WP = window.WP || {}, KEY = 'ambitiousPlanner.v2', first = H.first || {}, remind = !!first.remind, store = null, late = 0, rev = 0;
   function tell(kind, x) { H.send(kind + ':' + (x == null ? '' : typeof x === 'string' ? x : JSON.stringify(x))); }
   /* the file has the last word */
   function put(text, now) {
@@ -30,13 +30,13 @@
   function send() {
     clearTimeout(late); late = 0; var s = store.get(), on = !!s.profile.reminders;
     if (on !== remind) { if (s.profile.setup || s.items.length) { remind = on; tell('remind', on ? '1' : '0'); } else s.profile.reminders = remind; }
-    tell('save', store.exportText());
+    tell('save', rev + ':' + store.exportText());   /* rev: the last plan from the app that went in here, so the app knows what is new in this one */
   }
   function changed() { if (!late) late = setTimeout(send, 0); }
   function go(v) { try { if (v && !document.getElementById('app').hidden) { if (v.slice(0, 5) === 'type ') WP.app.typeIn(v.slice(5)); else if (v === 'type') WP.app.jumpToAsk(); else WP.app.go(v); } } catch (e) { } }
   H.on(function (t) {
     var i = t.indexOf(':'), k = t.slice(0, i), v = t.slice(i + 1);
-    if (k === 'plan') { if (late) return; remind = v[0] === '1'; put(v.slice(1), true); }
+    if (k === 'plan') { if (late) return; i = v.indexOf(':'); remind = v[0] === '1'; rev = +v.slice(1, i); put(v.slice(i + 1), true); }
     if (k === 'water') { host.water = +v || 0; if (WP.app && WP.app.ui.view === 'settings') WP.app.render(); }
     if (k === 'view') go(v);
     if (k === 'back' && !(WP.app && WP.app.back && WP.app.back())) tell('exit');

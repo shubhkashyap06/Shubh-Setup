@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="add" android:enabled="true" android:icon="@mipmap/icon" android:shortcutShortLabel="@string/add"><intent android:action="android.intent.action.VIEW" android:targetPackage="in.shubhkashyap.planner" android:targetClass="in.shubhkashyap.planner.MainActivity" android:data="view:type" /></shortcut>
+    <shortcut android:shortcutId="habits" android:enabled="true" android:icon="@mipmap/icon" android:shortcutShortLabel="@string/habits"><intent android:action="android.intent.action.VIEW" android:targetPackage="in.shubhkashyap.planner" android:targetClass="in.shubhkashyap.planner.MainActivity" android:data="view:habits" /></shortcut>
+    <shortcut android:shortcutId="focus" android:enabled="true" android:icon="@mipmap/icon" android:shortcutShortLabel="@string/focus"><intent android:action="android.intent.action.VIEW" android:targetPackage="in.shubhkashyap.planner" android:targetClass="in.shubhkashyap.planner.MainActivity" android:data="view:focus" /></shortcut>
+</shortcuts>

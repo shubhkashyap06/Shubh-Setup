@@ -29,10 +29,8 @@ int live(HINSTANCE h, int mode, int due);   // 1 the island, 2 the dog, 4 the wi
 void live_close(void);
 void live_widgets(void);                    // another choice of widgets was made
 int planner(HINSTANCE h, int view, int show); // the planner in its own window; view: -1 as it was, 0 today, 1 week, 2 goals, 3 habits, 4 workout, 5 focus, 6 journal
-BOOL planner_ready(wchar_t *name);          // is there a planner page? its name, 80 places
-BOOL planner_choose(HWND over);             // asks for the page once and keeps a copy
 void planner_close(void);
-void planner_forget(void);                  // removes that copy and what the window saved
+void planner_forget(void);                  // removes its folder, what the window saved and the account
 int plan_add_words(const wchar_t *words);   // 0 done, 1 not understood, 3 could not be saved
 int window(HINSTANCE h, int page, int show);
 #ifdef __cplusplus

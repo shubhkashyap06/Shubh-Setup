@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">Planner</string>
+    <string name="clock">Clock</string>
+    <string name="clock_about">An analogue clock</string>
+    <string name="day">Day</string>
+    <string name="day_about">The date and what is left today</string>
+    <string name="add">New plan</string>
+    <string name="add_about">Type a plan, drink a glass, start focus time</string>
+    <string name="today">Today</string>
+    <string name="today_about">Your plans for today, to tick off</string>
+    <string name="next">Next up</string>
+    <string name="next_about">What comes next, and when</string>
+    <string name="water">Water</string>
+    <string name="water_about">A glass with one tap</string>
+    <string name="focus">Focus</string>
+    <string name="focus_about">Focus time with one tap</string>
+    <string name="habits">Habits</string>
+    <string name="habits_about">Your habits and their streaks</string>
+    <string name="gogo">Gogo</string>
+    <string name="gogo_about">Your dog shows how the day goes</string>
+    <string name="mood">Mood</string>
+    <string name="mood_about">How are you today?</string>
+    <string name="week">Week</string>
+    <string name="week_about">Seven days and what comes next</string>
+    <string name="month">Month</string>
+    <string name="month_about">The month, with dots for your plans</string>
+    <string name="goals">Goals</string>
+    <string name="goals_about">How far you are</string>
+    <string name="workout">Workout</string>
+    <string name="workout_about">Today\'s workout and your week</string>
+    <string name="year">Year</string>
+    <string name="year_about">Every day of the year as a dot</string>
+    <string name="coming">Coming up</string>
+    <string name="coming_about">Exams, trips and deadlines</string>
+    <string name="later">Later</string>
+    <string name="later_about">Things without a day</string>
+    <string name="time">Focus week</string>
+    <string name="time_about">Focus time of the last seven days</string>
+</resources>

@@ -35,7 +35,8 @@ static void file() {
   day_text(t + 1, d); is_("the day after a leap February", day_from(2028, 3, 1) - day_from(2028, 2, 28), 2); is_("5 January 2027 is a Tuesday", weekday(day_from(2027, 1, 5)), 2);
   focus_start(25); is_("focus time runs", focus_left() > 1490, 1); is_("and is in the file", at(at(plan(), L"focus"), L"active")->t == J::OBJ, 1); focus_stop(true); is_("and stops", focus_left(), 0);
   // what this app does not know has to stay
-  plan_take(L"{\"app\":\"ambitious-planner\",\"v\":1,\"data\":{\"profile\":{\"name\":\"\u00c5sa\",\"new\":[1.50,\"\\u20b9\"]},\"items\":[],\"strange\":{\"a\":null}}}"); water_add(100); is_("unknown parts stay", at(at(plan(), L"strange"), L"a") != nullptr && !wcscmp(str_at(at(plan(), L"profile"), L"name"), L"\u00c5sa") && !wcscmp(at(at(plan(), L"profile"), L"new")->first->s, L"1.50"), 1);
+  Json knew; bool mixed; wchar_t *text = Json::text(planDoc.root); knew.read(text); free(text); // what the page got last
+  plan_take(L"{\"app\":\"ambitious-planner\",\"v\":1,\"data\":{\"profile\":{\"name\":\"\u00c5sa\",\"new\":[1.50,\"\\u20b9\"]},\"items\":[],\"strange\":{\"a\":null}}}", knew, mixed); water_add(100); is_("unknown parts stay", at(at(plan(), L"strange"), L"a") != nullptr && !wcscmp(str_at(at(plan(), L"profile"), L"name"), L"\u00c5sa") && !wcscmp(at(at(plan(), L"profile"), L"new")->first->s, L"1.50"), 1);
   HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, 0, 0); DWORD n; WriteFile(f, "{\"app\": oops", 12, &n, 0); CloseHandle(f); plan_load(); plan_say(L"call home at 8 pm"); is_("a broken file is put aside", plan_exists() && at(plan(), L"items")->first != nullptr, 1);
   wchar_t aside[MAX_PATH + 60]; swprintf(aside, MAX_PATH + 60, L"%.*ls (unreadable).json", (int)wcslen(path) - 5, path); is_("and not lost", GetFileAttributesW(aside) != INVALID_FILE_ATTRIBUTES, 1); DeleteFileW(aside); DeleteFileW(path);
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <!-- emulators without a graphics card draw it this way -->
+        <activity android:name=".MainActivity" android:hardwareAccelerated="false" tools:node="merge" />
+        <activity android:name=".HomeScreen" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:configChanges="orientation|screenSize" />
+        <receiver android:name=".Fill" android:exported="true" />
+    </application>
+</manifest>

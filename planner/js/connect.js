@@ -49,11 +49,11 @@
     window.addEventListener('online', function () { fails = 0; run(); });
     window.addEventListener('storage', function (e) { if (e.key === KEY + 'cloud' || e.key === KEY + 'account') draw(); });
   }
+  function zone() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'; } catch (e) { return 'UTC'; } }
   /* the calendar function works on the server; afterwards its changes come like those of any other device */
   function calendar(body) {
-    if (host) { host.tell('sync', { calendar: body.leave ? 'leave' : body.days === true ? 'days' : body.days === false ? 'nodays' : 'now' }); return Promise.resolve(); }
-    var zone = 'UTC'; try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || zone; } catch (e) { }
-    cal.busy = true; cal.due = 0; cal.tried = Date.now(); cal.word = ''; draw(); return acc.calendar(Object.assign({ zone: zone }, body)).then(function () { return run(); }, function (e) { cal.word = e.word || 'server'; return run(); }).then(function () { cal.busy = false; draw(); });
+    if (host) { host.tell('sync', { calendar: body.leave ? 'leave' : body.days === true ? 'days' : body.days === false ? 'nodays' : 'now', zone: zone() }); return Promise.resolve(); }
+    cal.busy = true; cal.due = 0; cal.tried = Date.now(); cal.word = ''; draw(); return acc.calendar(Object.assign({ zone: zone() }, body)).then(function () { return run(); }, function (e) { cal.word = e.word || 'server'; return run(); }).then(function () { cal.busy = false; draw(); });
   }
   if (host) host.onsync = draw;
   function draw() { if (A.ui.view === 'settings' && !A.$('app').hidden) A.render(); if (A.$('sheet').open && A.$('sheet')._kind === 'join') askSheet(); }
@@ -63,7 +63,7 @@
   function ago(t) { var s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + (s < 7200 ? ' hour ago' : ' hours ago') : Math.floor(s / 86400) + (s < 172800 ? ' day ago' : ' days ago'); }
   function many(n) { return n === 1 ? '1 change waits' : n + ' changes wait'; }
   var TROUBLE = {
-    signin: 'You were signed out. Sign in again to go on syncing. Nothing is lost.', offline: 'No connection. Try again when you are online.', full: 'The synced copy is full.', clock: 'The clock of this device is wrong. Set the right time and try again.',
+    signin: 'You were signed out. Sign in again to go on syncing. Nothing is lost.', offline: 'No connection. Try again when you are online.', full: 'The synced copy is full.', file: 'Another program is using your plan file. The planner tries again by itself.', clock: 'The clock of this device is wrong. Set the right time and try again.',
     nostore: 'The database is not ready yet. The README shows which file to run in Supabase.', setup: 'Sync is not set up on this site yet.', google: 'Google did not finish signing you in. Try again.'
   };
   function status(i) {
@@ -132,7 +132,7 @@
     signin: 'Google ended the connection. Connect it again.', scope: 'Google was not allowed to do both things. Connect it again and leave both boxes ticked.', gone: 'The calendar \u201cPlanner\u201d was deleted in Google, so your plans are not sent. Connect again to make a new one.',
     setup: 'The Google key is missing on the server. The README shows where it goes.', google: 'Google did not answer. The planner tries again by itself.', server: 'The server has a problem. The planner tries again by itself.', offline: 'No connection.'
   };
-  function link() { words = ''; if (host) { host.tell('sync', { calendar: 'connect' }); return; } ready.then(function (a) { a.signIn(here, true); }); }
+  function link() { words = ''; if (host) { host.tell('sync', { calendar: 'connect', zone: zone() }); return; } ready.then(function (a) { a.signIn(here, true); }); }
   A.calendarPanel = function () {
     var i = info(), c = i.cal, w = cal.word || (c && c.problem) || '', busy = host ? i.calbusy : cal.busy; if (!i.on || i.word === 'signin') return null;
     return h('section.panel.glass.lens', { 'aria-label': 'Google Calendar' }, h('h2', { text: 'Google Calendar' }),
