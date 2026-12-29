@@ -41,12 +41,12 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity implements Store.Page {
     private static final String HOST = "planner.example", HOME = "https://" + HOST + "/";     // not a real site: answered from inside the app
     private static final int FILE = 1, SAVE = 2, ASK = 3;
-    private Store store; private WebView web; private FrameLayout box; private boolean ready; private String view = ""; private ValueCallback<Uri[]> picking; private String saving;
+    private Store store; private WebView web; private FrameLayout box; private boolean ready; private volatile String view = "", given = ""; private ValueCallback<Uri[]> picking; private String saving;
     private long lastSync, lively; private int fails;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); store = Store.of(this); read(getIntent());
+        super.onCreate(b); store = Store.of(this); if (b == null) read(getIntent()); // when Android brings the app back, what opened it then is long done
         web = new WebView(this); web.setBackgroundColor(0xff05070b); WebSettings s = web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setTextZoom(100); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setGeolocationEnabled(false); s.setSupportMultipleWindows(false);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER); web.addJavascriptInterface(new Bridge(), "ShubhApp"); web.setWebViewClient(new Pages()); web.setWebChromeClient(new Files());
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
@@ -55,13 +55,14 @@ public final class MainActivity extends Activity implements Store.Page {
         if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::back);
         web.loadUrl(HOME); Remind.channels(this); App.periodic(this);
     }
-    private int top, bottom;
+    private volatile int top, bottom;
     /** the page fills the whole screen and leaves room for the bars itself. The keyboard pushes it up */
     private void insets(WindowInsets w) {
         if (web == null) return; Insets i = w.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()), k = w.getInsets(WindowInsets.Type.ime()); float d = getResources().getDisplayMetrics().density; top = Math.round(i.top / d); bottom = k.bottom > 0 ? 0 : Math.round(i.bottom / d);
         FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) web.getLayoutParams(); if (p.bottomMargin != k.bottom || p.leftMargin != i.left || p.rightMargin != i.right) { p.bottomMargin = k.bottom; p.leftMargin = i.left; p.rightMargin = i.right; web.setLayoutParams(p); } room();
     }
-    private void room() { js("document.documentElement.style.setProperty('--top','" + top + "px');document.documentElement.style.setProperty('--foot','" + bottom + "px')"); }
+    private String margins() { return "document.documentElement.style.setProperty('--top','" + top + "px');document.documentElement.style.setProperty('--foot','" + bottom + "px')"; }
+    private void room() { if (ready) js(margins()); }
 
     // ---- what opened it: the icon, a widget, a shared text or a sync link
     private void read(Intent i) {
@@ -80,17 +81,17 @@ public final class MainActivity extends Activity implements Store.Page {
     @Override public void sync(String info) { say("sync", info); }
     private final class Bridge {
         /** what the page needs before it starts */
-        @JavascriptInterface public String first() { try { String t = store.text(); store.first(t); return new JSONObject().put("plan", t == null ? JSONObject.NULL : t).put("remind", Remind.on(MainActivity.this)).put("view", view).put("water", Remind.water(MainActivity.this)).put("look", store.set.getString("look", "auto")).put("pin", AppWidgetManager.getInstance(MainActivity.this).isRequestPinAppWidgetSupported()).put("sync", new JSONObject(store.info())).toString(); } catch (JSONException e) { return "{}"; } }
+        @JavascriptInterface public String first() { try { String t = store.text(); store.first(t); return new JSONObject().put("plan", t == null ? JSONObject.NULL : t).put("remind", Remind.on(MainActivity.this)).put("view", given = view).put("water", Remind.water(MainActivity.this)).put("look", store.set.getString("look", "auto")).put("pin", AppWidgetManager.getInstance(MainActivity.this).isRequestPinAppWidgetSupported()).put("sync", new JSONObject(store.info())).toString(); } catch (JSONException e) { return "{}"; } }
         @JavascriptInterface public void send(String m) { int i = m.indexOf(':'); String k = i < 0 ? m : m.substring(0, i), v = i < 0 ? "" : m.substring(i + 1); if (k.equals("save")) { lively = System.currentTimeMillis(); int c = v.indexOf(':'); store.fromPage(Integer.parseInt(v.substring(0, c)), v.substring(c + 1)); if (!asked && v.contains("\"time\":") && !v.matches("(?s).*\"items\":\\s*\\[\\s*\\].*")) Store.MAIN.post(MainActivity.this::askOnce); } else Store.MAIN.post(() -> hear(k, v)); }
     }
     private void hear(String k, String v) {
         switch (k) {
-            case "ready": ready = true; room(); sync(store.info()); if (view.startsWith("type ") || view.equals("type")) keyboard(); break;
+            case "ready": ready = true; room(); sync(store.info()); if (!view.equals(given)) say("view", view); if (view.startsWith("type ") || view.equals("type")) keyboard(); break;
             case "remind": store.set.edit().putBoolean("remind", v.equals("1")).apply(); if (v.equals("1")) allow(); App.changed(this); break;
             case "note": Remind.post(this, "note", 0, "focus", v, "", Ink.HAPPY, "today", null); break;
             case "water": store.set.edit().putInt("water", Integer.parseInt(v)).putLong("drank", System.currentTimeMillis()).apply(); if (!v.equals("0")) allow(); App.changed(this); break;
             case "look": store.set.edit().putString("look", v).apply(); App.changed(this); break;
-            case "widget": for (Class<?> w : Widgets.ALL) if (w.getSimpleName().equals(v)) AppWidgetManager.getInstance(this).requestPinAppWidget(new ComponentName(this, w), null, null); break;
+            case "widget": for (Class<?> w : Widgets.ALL) if (w.getName().endsWith("$" + v)) AppWidgetManager.getInstance(this).requestPinAppWidget(new ComponentName(this, w), null, null); break;
             case "exit": moveTaskToBack(true); break;
             case "file": try { JSONObject o = new JSONObject(v); saving = o.getString("text"); startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(o.optString("type", "application/json")).putExtra(Intent.EXTRA_TITLE, o.optString("name", "planner.json")), SAVE); } catch (JSONException | ActivityNotFoundException e) { saving = null; } break;
             case "sync": try { JSONObject o = new JSONObject(v); String c = o.optString("calendar");
@@ -144,7 +145,7 @@ public final class MainActivity extends Activity implements Store.Page {
             Uri u = r.getUrl(); if (!HOST.equals(u.getHost())) return none(); String p = u.getPath() == null || u.getPath().equals("/") ? "/index.html" : u.getPath(); if (p.contains("..")) return none();
             try {
                 InputStream in = getAssets().open("planner" + p); String t = p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".webp") ? "image/webp" : p.endsWith(".jpg") ? "image/jpeg" : p.endsWith(".png") ? "image/png" : p.endsWith(".woff2") ? "font/woff2" : "application/octet-stream";
-                if (p.equals("/index.html")) { byte[] b = new byte[in.available()]; int n = 0; while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } String s = new String(b, 0, n, StandardCharsets.UTF_8).replace("<link rel=\"stylesheet\"", "<script>window.ShubhHost={name:'android',first:JSON.parse(ShubhApp.first()),send:function(t){ShubhApp.send(t)},on:function(f){window.ShubhOn=f}}</script>\n<link rel=\"stylesheet\""); in = new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8)); }
+                if (p.equals("/index.html")) { byte[] b = new byte[in.available()]; int n = 0; while (n < b.length) { int k = in.read(b, n, b.length - n); if (k < 0) break; n += k; } String s = new String(b, 0, n, StandardCharsets.UTF_8).replace("<link rel=\"stylesheet\"", "<script>" + margins() + ";window.ShubhHost={name:'android',first:JSON.parse(ShubhApp.first()),send:function(t){ShubhApp.send(t)},on:function(f){window.ShubhOn=f}}</script>\n<link rel=\"stylesheet\""); in = new ByteArrayInputStream(s.getBytes(StandardCharsets.UTF_8)); }
                 return new WebResourceResponse(t, t.startsWith("text") ? "utf-8" : null, in);
             } catch (IOException e) { return none(); }
         }

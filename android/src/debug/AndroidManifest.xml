@@ -3,7 +3,12 @@
     <application>
         <!-- emulators without a graphics card draw it this way -->
         <activity android:name=".MainActivity" android:hardwareAccelerated="false" tools:node="merge" />
-        <activity android:name=".HomeScreen" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:configChanges="orientation|screenSize" />
+        <activity android:name=".HomeScreen" android:exported="true" android:taskAffinity="in.shubhkashyap.home" android:launchMode="singleTask" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" android:configChanges="orientation|screenSize">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+        </activity>
         <receiver android:name=".Fill" android:exported="true" />
+        <activity android:name=".Browser" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="http" /><data android:scheme="https" /></intent-filter>
+        </activity>
     </application>
 </manifest>

@@ -2,6 +2,8 @@
    Safe when storage is blocked, full or damaged, and when two tabs are open. */
 (function () {
   'use strict';
+  /* web engines from before the end of 2020 do not know this one */
+  if (typeof Element !== 'undefined' && !Element.prototype.replaceChildren) Element.prototype.replaceChildren = function () { this.textContent = ''; this.append.apply(this, arguments); };
   var WP = window.WP = window.WP || {};
   var D = WP.dates;
   var KEY = 'ambitiousPlanner.v2', REV = 'ambitiousPlanner.v2.rev', BAD = 'ambitiousPlanner.v2.damaged', VERSION = 1;

@@ -15,8 +15,8 @@ android {
     testOptions.unitTests.includeAndroidResources = true
     testOptions.unitTests.all { if (System.getenv('ROBOLECTRIC')) { systemProperty 'robolectric.offline', 'true'; systemProperty 'robolectric.dependency.dir', System.getenv('ROBOLECTRIC') } }
 }
-// the planner page itself, straight from ../planner
-tasks.register('page', Sync) { from('../planner') { include 'index.html', 'styles.css', 'config.json', 'js/*.js', 'img/*', 'fonts/*.woff2', 'icons/favicon.png' }; into layout.buildDirectory.dir('page/planner') }
+// the planner page itself, straight from ../planner. PLANNER_CONFIG=other.json takes another config.json, to try things
+tasks.register('page', Sync) { from('../planner') { include 'index.html', 'styles.css', 'js/*.js', 'img/*', 'fonts/*.woff2', 'icons/favicon.png' }; from(System.getenv('PLANNER_CONFIG') ?: '../planner/config.json') { rename { 'config.json' } }; into layout.buildDirectory.dir('page/planner') }
 preBuild.dependsOn 'page'
 
 dependencies { testImplementation 'org.robolectric:robolectric:4.14.1'; testImplementation 'junit:junit:4.13.2' }

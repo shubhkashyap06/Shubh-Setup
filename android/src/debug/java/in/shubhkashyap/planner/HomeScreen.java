@@ -30,6 +30,7 @@ public final class HomeScreen extends Activity {
             AppWidgetHostView v = host.createView(this, id, m.getAppWidgetInfo(id)); v.setPadding(0, 0, 0, 0); FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(pw, ph); l.leftMargin = Math.round(side + Integer.parseInt(x[1]) * cw + gap); l.topMargin = Math.round(top + Integer.parseInt(x[2]) * ch + gap); f.addView(v, l);
         }
     }
+    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); if (i.hasExtra("show")) { setIntent(i); recreate(); } }
     @Override protected void onStart() { super.onStart(); host.startListening(); }
     @Override protected void onStop() { super.onStop(); try { host.stopListening(); } catch (RuntimeException e) { /* fine */ } }
 }
