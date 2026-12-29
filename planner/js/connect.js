@@ -76,6 +76,7 @@
   /* ---- signing in ---- */
   function hasOwn() { return !A.empty(); }
   function keepOld() { try { if (hasOwn()) localStorage.setItem(BEFORE, S.exportText()); } catch (e) { } }
+  A.whenSetUp = function (el) { ready.then(function () { el.hidden = !setUp; }); return el; }; /* nothing to sign in to before there is a database */
   A.signIn = function () {
     words = ''; if (host) { if (setUp) host.tell('sync', { signin: true }); else { A.toast('First tell the planner its website: Settings, Phone and laptop.'); draw(); } return; }
     ready.then(function (a) { if (!a) { words = TROUBLE.setup; if (A.$('app').hidden) A.toast(words); draw(); } else a.signIn(here).catch(function () { words = TROUBLE.google; draw(); }); });

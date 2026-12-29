@@ -531,7 +531,7 @@
       e.preventDefault(); A.keep('setup', null);
       S.change(function (s) { s.profile.setup = true; s.profile.name = field.value.trim().slice(0, 60); }, { silent: true });
       A.begin(); A.jumpToAsk();
-    } }, h('div.welcome-body', null, h('h1', { text: 'What\u2019s your name?' }), field), h('div.welcome-foot', null, A.signIn ? h('button.btn.ghost', { type: 'button', text: 'Sign in with Google', title: 'When you already use the planner on another device', onclick: A.signIn }) : null, h('span.grow'), h('button.btn.solid', { type: 'submit', text: 'Start' }))));
+    } }, h('div.welcome-body', null, h('h1', { text: 'What\u2019s your name?' }), field), h('div.welcome-foot', null, A.signIn ? A.whenSetUp(h('button.btn.ghost', { type: 'button', hidden: true, text: 'Sign in with Google', title: 'When you already use the planner on another device', onclick: A.signIn })) : null, h('span.grow'), h('button.btn.solid', { type: 'submit', text: 'Start' }))));
     WP.glass.refresh(); setTimeout(function () { field.focus(); }, 30);
   };
 })();
