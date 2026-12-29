@@ -114,10 +114,11 @@ final class Tiles {
     private void water() {
         double have = p.water(p.today), want = p.target(); float v = want > 0 ? (float) Math.min(1, have / want) : 0, y = H - (v > 0 ? 12 + v * (H - 34) : 0); boolean oz = p.oz(); String t, u; open("water", "Open water");
         if (oz) { t = n((int) Math.round(have / Plan.OZ)); u = "of " + Math.round(want / Plan.OZ) + " oz"; } else { t = have >= 1000 ? trim(Math.floor(have / 10 + .5) / 100) : n((int) Math.round(have)); u = (have >= 1000 ? "of " : "ml of ") + trim(want / 1000) + " L"; }
+        float big = t.length() > 3 ? 34 : 40; if (k.wide(u, TEXT, 14) > W - 34 - k.wide(t, BIG, big)) big = 34; if (k.wide(u, TEXT, 14) > W - 34 - k.wide(t, BIG, big)) u = oz ? "oz" : have >= 1000 ? "L" : "ml"; // it has to fit beside the number
         if (v > 0) { k.wave(W, H, R, y - 1, 3.2f, .040f, 1.2f, 0x7048b8ff, 0x703a8dff); k.wave(W, H, R, y + 3, 3.6f, .034f, 4.1f, 0xff35b4ff, 0xff1668f2); }
         for (int half = 0; half < (v > 0 ? 2 : 1); half++) { // the words are white where the water covers them
             k.c.save(); if (v > 0) k.c.clipRect(0, half == 1 ? y + 3 : 0, W, half == 1 ? H : y + 3); int a = half == 1 ? WHITE : ink, b = half == 1 ? 0xd0ffffff : sub, c = half == 1 ? WHITE : hue(BLUE);
-            k.icon(0xe001, 17, c, 24.5f, 24.5f); k.say("Water", SEMI, 14, c, 37, 29.5f); float w = k.say(t, BIG, t.length() > 3 ? 34 : 40, a, 15, 78); k.say(u, TEXT, 14, b, 19 + w, 78, W - 34 - w); k.c.restore(); }
+            k.icon(0xe001, 17, c, 24.5f, 24.5f); k.say("Water", SEMI, 14, c, 37, 29.5f); float w = k.say(t, BIG, big, a, 15, 78); k.say(u, TEXT, 14, b, 19 + w, 78, W - 34 - w); k.c.restore(); }
         float by = H - 33, bx = W - 33; hit(W - 66, H - 66, 66, 66, "drink", "Drink a glass of water"); k.disc(bx, by, 19, v > .16f ? WHITE : hue(BLUE)); k.icon(0xe032, 18, v > .16f ? 0xff1a6ff0 : WHITE, bx, by); if (have > 0) { hit(0, H - 58, 62, 58, "undrink", "Take the last glass back"); k.disc(31, by + 2, 14, v > .12f ? 0x48ffffff : fill); k.icon(0xe033, 13, v > .12f ? WHITE : ink, 31, by + 2); }
     }
     private static String trim(double v) { String s = String.format(Locale.ROOT, "%.2f", v); return s.replaceAll("0+$", "").replaceAll("\\.$", ""); }

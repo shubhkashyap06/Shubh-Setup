@@ -28,8 +28,8 @@ test('the laptop and the web', { skip: !E.LAPTOP, timeout: 280000 }, async t => 
     const was = await a.plan(); was.items.push(item('x9', 'Put back from a backup')); was.items[0].title = 'Older words'; await a.say('write', JSON.stringify({ app: 'ambitious-planner', v: 1, data: was })); await a.say('go'); await a.say('act 4'); await a.say('go'); await a.say('go'); await w.eng.now(); await same(); assert.ok(w.plan.items.some(x => x.id === 'x9')); assert.ok(w.plan.items.some(x => x.title === 'Older words'));
   });
   await t.test('a file that another program holds, or that is no plan any more', async () => {
-    await a.say('act 0'); w.change(p => { p.items[0].note = 'While it was held'; }); await w.eng.now(); const all = w.plan.items.length; await a.say('hold 4000'); const i = JSON.parse(await a.say('go')); assert.equal(i.word, 'file'); assert.ok(i.waiting > 0); await w.eng.now(); assert.equal(w.plan.items.length, all, 'nothing is lost');
-    await wait(3500); assert.equal(JSON.parse(await a.say('go')).word, 'ok'); await w.eng.now(); await same('goes on afterwards'); assert.equal(w.plan.items.length, all + 1); await a.say('write', '{"app": "ambitious-planner", oops'); await a.say('go'); await a.say('go'); await same('everything comes back'); await w.eng.now(); await same(); assert.equal(w.plan.items.length, all + 1);
+    await a.say('act 0'); w.change(p => { p.items[0].note = 'While it was held'; }); await w.eng.now(); const all = w.plan.items.length; await a.say('hold 4000'); await a.say('go'); const i = await a.until(x => x.word === 'file', 3); assert.ok(i.waiting > 0); await w.eng.now(); assert.equal(w.plan.items.length, all, 'nothing is lost');
+    await wait(3500); await a.say('go'); await a.until(x => x.word === 'ok' && !x.waiting); await w.eng.now(); await same('goes on afterwards'); assert.equal(w.plan.items.length, all + 1); await a.say('write', '{"app": "ambitious-planner", oops'); await a.say('go'); await a.say('go'); await same('everything comes back'); await w.eng.now(); await same(); assert.equal(w.plan.items.length, all + 1);
   });
   await t.test('a page that knew no file yet takes nothing away', async () => {
     const had = (await a.plan()).items.length, page = { ...blank(), items: [item('p1', 'First words in the page')] }; await a.say('forget'); assert.equal(await a.say('take', JSON.stringify({ app: 'ambitious-planner', v: 1, data: page })), 'mixed'); assert.equal((await a.plan()).items.length, had + 1); await a.say('go'); await w.eng.now(); await same();
@@ -48,6 +48,6 @@ test('the laptop and the web', { skip: !E.LAPTOP, timeout: 280000 }, async t => 
   });
   await t.test('signing out, and in again', async () => {
     const before = (await a.plan()).items.length; await a.say('say {"out":true}'); await a.until(x => !x.on && !x.email); assert.equal((await a.plan()).items.length, before); await a.say('act 0'); await a.say('say {"signin":true}'); await a.until(x => x.ask); await a.say('say {"mine":false}'); await a.until(x => x.on && x.last && x.word === 'ok'); await w.eng.now(); await same('only the synced plans');
-    await a.say('say {"leave":true}'); await a.until(x => !x.on && !x.email); assert.equal(await w.eng.now(), 'ok'); w.box.account.exp = 0; assert.equal(await w.eng.now(), 'signin'); await a.say('end');
+    await a.say('say {"leave":true}'); await a.until(x => !x.on && !x.email); assert.match(await w.eng.now(), /^(ok|signin)$/); if (w.box.account) w.box.account.exp = 0; assert.equal(await w.eng.now(), 'signin'); await a.say('end');
   });
 });

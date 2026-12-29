@@ -52,7 +52,7 @@ static void words() { // every text that holds his name
                    : L"I live on your desktop. I remind you to drink water, take breaks and do what you planned, and I open your apps.");
   swprintf(t, 200, L"Show %ls and the island", n); put(CALL, t); put(CALL2, t);
   for (auto &c : CARDS) if (c.g == (int)G_DOG) { swprintf(t, 200, c.t, n); put(CARD + G_DOG, t); }
-  if (page == P_PLAN) put(T_PLAN, sync_on() ? L"In sync with your phone and the web." : L"It opens as its own app, never at startup. To have it on your phone too, sign in there.");
+  if (page == P_PLAN) put(T_PLAN, sync_on() ? L"In sync with your phone and the web." : L"It never opens by itself. Sign in there to have it on your phone too.");
   put(T_NOTE, set ? L"Flip a switch to change it right away. Some show after you sign out and back in." : L"Everything switched on here happens when you press Set up my laptop.");
 }
 static bool has_alarms() { Alarm a; for (int i = 0; i < ALARMS; i++) if (remind_alarm(i, a)) return true; return false; }

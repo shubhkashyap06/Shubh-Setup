@@ -63,7 +63,8 @@ static void send_plan() { // the whole plan, for the page
   size_t n = wcslen(t) + 40; wchar_t *o = (wchar_t *)malloc(n * sizeof(wchar_t)); auto &g = given[++rev % 8]; free(g.text); g = {rev, t}; if (o) { swprintf(o, n, L"plan:%d%d:%ls", remind_plan_on() ? 1 : 0, rev, t); view->say(o); free(o); }
 }
 static bool take(const wchar_t *s) { // "12:{...}"
-  const wchar_t *t = wcschr(s, ':'); if (!t) return true; int r = _wtoi(s); for (auto &g : given) if (g.text && g.rev == r) known.read(g.text); bool mixed; if (!plan_take(t + 1, known, mixed)) return false;
+  const wchar_t *t = wcschr(s, ':'); if (!t) return true; int r = _wtoi(s); for (auto &g : given) if (g.text && g.rev == r) known.read(g.text); for (auto &g : given) if (g.rev <= r) { free(g.text); g.text = nullptr; } bool mixed; // after that the page's own last word counts
+  if (!plan_take(t + 1, known, mixed)) return false;
   known.read(t + 1); if (mixed) send_plan(); return true;
 }
 static void send_sync() { wchar_t *t = sync_info(); size_t n = wcslen(t) + 10; wchar_t *o = (wchar_t *)malloc(n * sizeof(wchar_t)); if (o && view) { swprintf(o, n, L"sync:%ls", t); view->say(o); } free(o); free(t); }

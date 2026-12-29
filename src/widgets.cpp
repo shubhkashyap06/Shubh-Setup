@@ -129,11 +129,12 @@ static void d_water(Pane &p) {
   double have = water_on(today()), want = water_target(), part = want > 0 ? min(1., have / want) : 0; if (p.real && level < 0) level = aim = (float)part; float v = p.real ? level : (float)part, y = p.H - (v > 0 ? 12 + v * (p.H - 34) : 0); wchar_t t[40], u[40]; Ink &k = p.k; bool oz = water_oz();
   if (v > 0) { wave(k, p.W, p.H, R, y - 1, 3.2f, .040f, 1.2f, 0x7048b8ff, 0x703a8dff); wave(k, p.W, p.H, R, y + 3, 3.6f, .034f, 4.1f, 0xff35b4ff, 0xff1668f2); }
   if (oz) { swprintf(t, 40, L"%.0f", have / 29.5735); swprintf(u, 40, L"of %.0f oz", want / 29.5735); } else { swprintf(t, 40, have >= 1000 ? L"%.4g" : L"%.0f", have >= 1000 ? floor(have / 10 + .5) / 100 : have); swprintf(u, 40, have >= 1000 ? L"of %.3g L" : L"ml of %.3g L", want / 1000); }
+  float big = wcslen(t) > 3 ? 34 : 40; for (int i = 0; i < 2 && wide(k, u, TEXT, 14) > 124 - wide(k, t, BIG, big); i++) if (big > 34) big = 34; else { wcscpy(u, oz ? L"oz" : have >= 1000 ? L"L" : L"ml"); break; } // it has to fit beside the number
   for (int part_ = 0; part_ < 2; part_++) { // the words are white where the water covers them
     if (part_ && v <= 0) break;
     if (v > 0) k.g->SetClip(part_ ? RectF(0, y + 3, p.W, p.H) : RectF(0, 0, p.W, y + 3));
     Hue a = part_ ? WHITE : p.ink, b = part_ ? 0xd0ffffff : p.sub, c = part_ ? WHITE : hue(p, BLUE);
-    icon(k, IC_DROP, 17, c, 24.5f, 24.5f); say(k, L"Water", SEMI, 14, c, 37, 29.5f); float w = say(k, t, BIG, wcslen(t) > 3 ? 34 : 40, a, 15, 78); say(k, u, TEXT, 14, b, 19 + w, 78, 124 - w); k.g->ResetClip(); }
+    icon(k, IC_DROP, 17, c, 24.5f, 24.5f); say(k, L"Water", SEMI, 14, c, 37, 29.5f); float w = say(k, t, BIG, big, a, 15, 78); say(k, u, TEXT, 14, b, 19 + w, 78, 124 - w); k.g->ResetClip(); }
   bool a = hit(p, 105, 105, 40, 40, A_DRINK), b = have > 0 && hit(p, 14, 110, 34, 34, A_UNDRINK); disc(k, 125, 125, a ? 20 : 19, v > .16f ? WHITE : hue(p, BLUE)); icon(k, IB_PLUS, 18, v > .16f ? 0xff1a6ff0 : WHITE, 125, 125);
   if (have > 0) { disc(k, 31, 127, 14, b ? 0x80ffffff : v > .12f ? 0x48ffffff : p.fill); icon(k, IB_MINUS, 13, v > .12f ? WHITE : p.ink, 31, 127); }
 }

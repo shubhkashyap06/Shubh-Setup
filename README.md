@@ -2,11 +2,11 @@
 
 <h1 align="center">Shubh Setup</h1>
 
-<p align="center">One click sets up your Windows 11 laptop for focused work.<br>Glass widgets show your day, and Gogo, a small pixel dog, looks after you.</p>
+<p align="center">One click sets up your Windows 11 laptop for focused work.<br>Glass widgets show your day, and Gogo, a small pixel dog, looks after you.<br>The planner comes along to your phone and the web.</p>
 
-<p align="center"><a href="https://github.com/shubhkashyap06/Shubh-Setup/raw/main/dist/ShubhSetup.exe"><img src="docs/download.png" width="350" alt="Download for Windows 11"></a></p>
+<p align="center"><a href="https://github.com/shubhkashyap06/Shubh-Setup/raw/main/dist/ShubhSetup.exe"><img src="docs/download.png" width="320" alt="Download for Windows 11"></a> <a href="https://github.com/shubhkashyap06/Shubh-Setup/raw/main/dist/ShubhPlanner.apk"><img src="docs/download-phone.png" width="320" alt="Download for Android"></a></p>
 
-<p align="center">About 500 KB. No installer, no administrator rights, nothing added to startup.</p>
+<p align="center">Under 3 MB each. On the laptop: no installer, no administrator rights, nothing added to startup.</p>
 
 ![A violet desktop at 6 pm. Glass widgets show a clock, today's plan, water, habits and mood. Gogo holds a dumbbell under a bubble that says "Gym. It's 6:00 PM. Time to go."](docs/desktop-gym.jpg)
 
@@ -52,12 +52,36 @@ Type a plan the way you would say it:
 
 ## Planner
 
-<kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>A</kbd> opens your planner as its own app. It never starts by itself, and when you close it nothing is left running.
+![The planner on a laptop, on a phone, and the widgets on a phone's home screen](docs/planner.jpg)
 
-- The planner is a separate web page, `Ambitious Planner 2027.html`, which is **not part of this project**. If you have it, the app finds it in your Downloads folder or asks for it once. Without it, the widgets work on their own.
-- The planner, the widgets and Gogo share one file: `Shubh Planner.json` in your Documents folder. It stays on your laptop, and it stays when you undo everything.
-- Have you used the page in a browser before? Open its settings there, press **Download a backup**, then press **Load a backup** in the app.
-- Scripts can add plans too: `ShubhSetup.exe /add call home at 8 pm`
+One sentence plans your day: `gym at 6 pm every weekday, dentist on friday at 4`. Goals, habits, water, workouts, focus time and a journal are there too.
+
+- **On the laptop**, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>A</kbd> opens it as its own app. It never starts by itself, and when you close it nothing is left running.
+- **On the phone**, it is an app with 18 widgets. See [below](#on-your-phone).
+- **On the web**, you can host it yourself and install it from the browser. [Here is how](planner/README.md#put-it-on-the-web). It takes a few minutes.
+- **The same plans everywhere:** sign in with Google on each device, with a free database of your own. Google Calendar goes both ways. [Here is how](planner/README.md#sync). It takes about 20 minutes, once.
+
+Without signing in, everything works too, and each device keeps its own plans. On the laptop the planner, the widgets and Gogo share one file: `Shubh Planner.json` in your Documents folder. It stays when you undo everything.
+
+Have you used the planner in a browser before? Open **Settings** there, press **Download a backup**, then press **Load a backup** in the app. Scripts can add plans as well: `ShubhSetup.exe /add call home at 8 pm`
+
+## On your phone
+
+<img src="docs/phone.jpg" width="430" align="right" alt="Two home screens with glass widgets: today's plan, water, focus, habits, mood, Gogo, a field for a new plan and what is next">
+
+1. Open this page on your Android phone and press **Download for Android** at the top.
+2. Open the file. Android asks once whether your browser may install apps. Allow it, then press **Install**.
+3. In the planner, open **Settings**. Under **Widgets**, tap one to put it on your home screen.
+
+You can also hold an empty place on your home screen, choose **Widgets**, then **Planner**.
+
+- Tick plans and habits, add water, start focus time and pick your mood without opening the app.
+- Plans with a time come as a notification, with **Done** and **In 10 min**.
+- The glass follows your wallpaper, or you choose light or dark.
+- Nothing runs in between. Android wakes the app for a reminder, and about every 15 minutes to sync if you are signed in.
+- It needs Android 8 or later. On an iPhone, use the planner from the web. It has no widgets there.
+
+<br clear="right">
 
 ## Gogo
 
@@ -145,16 +169,19 @@ Every line is one switch in the app.
 - Gogo, the island and the widgets share one small process, and only while you have them open. Under Wine it used about 20 MB of memory with Gogo and the island, and about 35 MB with ten widgets.
 - Widgets are only drawn again when something on them changes. Behind your windows that is once a minute, for the clock.
 - The planner window uses the web engine that comes with Windows, so it needs a few hundred MB while it is open, like a browser tab. Minimized it sleeps, and closed it uses nothing.
-- The app itself never goes online. GitHub and Claude open in your browser, and only when you press their buttons.
+- Without signing in, the app never goes online. Signed in, it talks to your own database and nobody else: while the planner or the widgets are open, and for a moment before a reminder. The keys to your account are locked with your Windows account.
+- GitHub and Claude open in your browser, and only when you press their buttons.
 - To bend and blur what is behind the glass, the app looks at that part of the screen or at your wallpaper. The picture stays in memory and is never saved or sent.
 
 ## Status
 
-Version 2.0 passes its checks under Wine on Linux. **It has not run on a real Windows 11 laptop yet.** Still to check there: the keys, reminders arriving on time, how the widgets behave with Show desktop, the planner window, the taskbar looks, the battery display and the music buttons.
+Version 2.1 passes its checks under Wine on Linux. The phone app ran on emulated phones with Android 11 and 15. The sync was tested with Supabase's own sign-in and database servers on one computer, and with a stand-in for Google.
+
+**Nothing of it has run on a real Windows 11 laptop, a real phone or with the real Google yet.** Still to check on a laptop: the keys, reminders arriving on time, how the widgets behave with Show desktop, the planner window, the taskbar looks, the battery display and the music buttons.
 
 ## For developers
 
-Plain Win32 in C and C++, with nothing to install and no libraries beyond Windows itself.
+The laptop app is plain Win32 in C and C++, with no libraries beyond Windows itself. The phone app is plain Java without any library. The planner is plain JavaScript.
 
 | File | What is in it |
 |---|---|
@@ -162,24 +189,29 @@ Plain Win32 in C and C++, with nothing to install and no libraries beyond Window
 | `src/window.cpp`, `src/ui.cpp` | The setup window. The controls are real Windows controls |
 | `src/widgets.cpp` | The 18 widgets and how they sit on the desktop |
 | `src/plan.cpp`, `src/say.h` | The plan file, what it means, and the reader for typed plans |
-| `src/planner.cpp`, `src/webview.h` | The planner window, on the web engine of Windows (Microsoft Edge WebView2) |
+| `src/planner.cpp`, `src/webview.h` | The planner window, on the web engine of Windows (Microsoft Edge WebView2). The planner is packed inside the program |
+| `src/sync.cpp` | Signing in and syncing |
 | `src/remind.cpp`, `src/when.h` | Water, breaks, plans and alarms, through Task Scheduler |
 | `src/gogo.cpp`, `src/island.cpp` | The dog and the island |
 | `src/live.cpp`, `src/draw.cpp` | The glass, smooth shapes and type, and the process they all share |
 | `art/gogo.py` | Gogo's pixels, drawn as text. `python3 art/gogo.py .` rebuilds every picture of him (needs Pillow) |
-| `art/icons.py`, `art/fonts.py` | The app icons, and the small fonts inside the program |
+| `art/` | The icons, the small fonts inside the programs and the pictures on this page |
+| `planner/` | The planner itself, its database and its calendar function. It has [its own README](planner/README.md) |
+| `android/` | The phone app. It takes the planner from `planner/` |
 | `docs/index.html` | A page where you can play with him in a browser |
 
 All settings live under `HKEY_CURRENT_USER`. Each original value is saved before its first change, and a second run never overwrites that backup. Temp cleanup never follows links to other folders and skips files in use. The plan file is replaced in one step, so a crash cannot leave half a file, and once a day the version before the first change is kept aside.
 
 ```sh
-sudo apt install mingw-w64 wine xvfb
+sudo apt install mingw-w64 nodejs wine xvfb
 ./build.sh
 xvfb-run -a tests/run.sh
+tests/sync.sh                              # with planner/serve.mjs running
+cd android && gradle assembleDebug         # needs the Android SDK
 ```
 
-The checks read 49 typed alarms and 51 typed plans, work with a plan file, apply everything twice, undo it, and check that the old values are back and no files are left.
+The checks read 49 typed alarms and 51 typed plans, work with a plan file, apply everything twice, undo it, and check that the old values are back and no files are left. The sync checks let the laptop, the phone and the web change things at random and at the same time, and look whether all of them end up the same.
 
-The type is [Inter](https://github.com/rsms/inter) (SIL Open Font License) and the icons are [Phosphor](https://phosphoricons.com) (MIT). Both licences are in `src/fonts`.
+The type is [Inter](https://github.com/rsms/inter) (SIL Open Font License) and the icons are [Phosphor](https://phosphoricons.com) (MIT). Both licences are in `src/fonts`. What the planner uses is listed in [its README](planner/README.md#for-developers).
 
 Made by Shubh Kashyap.
