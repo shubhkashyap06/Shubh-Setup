@@ -24,7 +24,7 @@ static const struct { int g; const wchar_t *t, *sign; DWORD colour; } CARDS[] = 
   {G_COLOR, L"Wallpaper colours. Taskbar and Start match it", IC_PALETTE, 0xfff0467f}, {G_DARK, L"Dark mode. For Windows and your apps", IC_MOON_STARS, 0xff5b58e6},
   {G_SPEED, L"Faster menus. No see-through effects", IC_LIGHTNING, 0xfff59a0c}, {G_QUIET, L"No tips or ads. Stops Windows' suggestions", IC_EYE_SLASH, 0xffeb4b3f},
   {G_DEV, L"Developer files. Shows .py, .env and hidden files", IC_FILE_CODE, 0xff17a589}, {G_CLIP, L"Clipboard history. Win + V shows what you copied", IC_CLIPBOARD_TEXT, 0xffd98f00},
-  {G_KEYS, L"App keys. Ctrl + Alt + T, V, G, C or D", IC_KEYBOARD, 0xff6d6d75}, {G_ISLAND, L"Glass island. Ctrl + Alt + I", IC_SPARKLE, 0xff9a4de0},
+  {G_KEYS, L"App keys. Ctrl + Alt + T, V, G, C or D", IC_KEYBOARD, 0xff6d6d75}, {G_ISLAND, L"Notch. Ctrl + Alt + I", IC_SPARKLE, 0xff9a4de0},
   {G_DOG, L"%ls on a key. Ctrl + Alt + P, reminders on R", IC_PAW_PRINT, 0xffcf7a35}, {G_LEFT, L"Icons on the left. If you prefer them there", IB_ALIGN_LEFT, 0xff2f7cf6},
   {G_CLOCK, L"No taskbar clock. The island has one", IC_CLOCK_COUNTDOWN, 0xff2bab4f}, {G_TEMP, L"Clear old temp files. Over 7 days old, no undo", IC_BROOM, 0xff17a589}, // the last one of its page, because it goes after the first setup
   {G_PLAN, L"Planner. Ctrl + Alt + A", IC_CALENDAR_CHECK, 0xffeb4b3f}, {G_WIDGETS, L"Widgets. Ctrl + Alt + W", IC_SQUARES_FOUR, 0xff2f7cf6}, {-1, L"Reminders. For plans", IC_BELL, 0xfff59a0c}};
@@ -48,9 +48,9 @@ static void play(int pose, int ms = 3500) { act = pose; actEnd = GetTickCount() 
 static void words() { // every text that holds his name
   wchar_t n[NAME_ROOM], t[200]; GetWindowTextW(get(NAME), n, NAME_ROOM); if (!*n) name_get(n);
   swprintf(t, 200, L"Hi, I'm %ls!", n); put(T_HI, t);
-  put(T_ABOUT, set ? L"Your setup is on. Ctrl + Alt + P calls me, A opens your planner, W shows your widgets, I the glass island, and R sets a reminder."
+  put(T_ABOUT, set ? L"Your setup is on. Ctrl + Alt + P calls me, A opens your planner, W shows your widgets, I the notch, and R sets a reminder."
                    : L"I live on your desktop. I remind you to drink water, take breaks and do what you planned, and I open your apps.");
-  swprintf(t, 200, L"Show %ls and the island", n); put(CALL, t); put(CALL2, t);
+  swprintf(t, 200, L"Show %ls and the notch", n); put(CALL, t); put(CALL2, t);
   for (auto &c : CARDS) if (c.g == (int)G_DOG) { swprintf(t, 200, c.t, n); put(CARD + G_DOG, t); }
   if (page == P_PLAN) put(T_PLAN, sync_on() ? L"In sync with your phone and the web." : L"It never opens by itself. Sign in there to have it on your phone too.");
   put(T_NOTE, set ? L"Flip a switch to change it right away. Some show after you sign out and back in." : L"Everything switched on here happens when you press Set up my laptop.");
@@ -168,7 +168,7 @@ static void build() {
   // done
   label(P_DONE, ALWAYS, L"", 288, 118, 372, 42, title, 0, T_DONE); label(P_DONE, ALWAYS, L"", 289, 170, 371, 110, body, 1, T_RESULT);
   button(P_DONE, ALWAYS, L"", 40, 350, 620, 62, CALL2, K_MAIN); button(P_DONE, ALWAYS, L"Open my planner", 40, 424, 200, 44, OPEN, K_PLAIN); button(P_DONE, ALWAYS, L"Show my widgets", 250, 424, 200, 44, SHOW, K_PLAIN); button(P_DONE, ALWAYS, L"Close", 460, 424, 200, 44, CLOSE, K_PLAIN);
-  label(P_DONE, ALWAYS, L"Hold Ctrl + Alt and press P to call me, A for your planner, W for your widgets,\nI for the island, R for a reminder.", 40, 490, 620, 44, small_, 1, -1, SS_CENTER);
+  label(P_DONE, ALWAYS, L"Hold Ctrl + Alt and press P to call me, A for your planner, W for your widgets,\nI for the notch, R for a reminder.", 40, 490, 620, 44, small_, 1, -1, SS_CENTER);
 }
 static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
   if (m == plan_message()) { if (plan_load() || page == P_PLAN) for (int i = 0; i < WG_COUNT; i++) InvalidateRect(get(WIDGET + i), 0, FALSE); return 0; }

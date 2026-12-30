@@ -1,9 +1,10 @@
-// The island: a glass pill at the top of the screen. Hover to expand.
+// The island as a glass pill at the top of the screen. Hover to expand. Its other shape is in notch.cpp.
 #include "live.h"
+#include "notch.h"
 #include "draw.h"
 #include "plan.h"
 static const float W0 = 216, H0 = 40, W1 = 384, H1 = 156;
-HWND islandW; static Shot shot; static Look lk; static float open_ = 0; static bool want = false, track = false;
+HWND islandW; static bool black; static Shot shot; static Look lk; static float open_ = 0; static bool want = false, track = false;
 static int hot = -1; static ULONGLONG flashEnd = 0;
 struct Btn { float x, y, w, h; };
 static const Btn B[] = {{16,102,46,40},{68,102,46,40},{120,102,46,40},{172,102,150,40},{328,102,40,40}};
@@ -12,6 +13,7 @@ static void see(bool force) { POINT p = at(); grab(shot, p.x - px(W1) / 2, p.y, 
 
 void island_draw() {
   if (!islandW || hidden) return;
+  if (black) { notch_draw(); return; }
   float e = open_ * open_ * (3 - 2 * open_), w = W0 + (W1 - W0) * e, h = H0 + (H1 - H0) * e; int pw = px(w), ph = px(h), ox = px(W1) / 2 - pw / 2;
   Canvas c(pw, ph); if (!c.bits) return;
   lk = look(shot, ox, 0, pw, ph); glass(c, 0, 0, pw, ph, (20 + 10 * e) * sc, shot, ox, 0, lk);
@@ -42,7 +44,7 @@ void island_draw() {
 static void next() {
   SYSTEMTIME t; GetLocalTime(&t); SetTimer(islandW, 1, flashEnd ? 1000 : (60 - t.wSecond) * 1000 + 50, 0);
 }
-void island_flash() { if (islandW) { flashEnd = GetTickCount64() + 10000; next(); } }
+void island_flash() { if (islandW && black) notch_flash(); else if (islandW) { flashEnd = GetTickCount64() + 10000; next(); } }
 static void key(WORD k) { INPUT i[2] = {}; i[0].type = i[1].type = INPUT_KEYBOARD; i[0].ki.wVk = i[1].ki.wVk = k; i[1].ki.dwFlags = KEYEVENTF_KEYUP; SendInput(2, i, sizeof(INPUT)); }
 static int hit(LPARAM l) {
   if (open_ < .9f) return -1;
@@ -61,6 +63,7 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
     case 0: key(VK_MEDIA_PREV_TRACK); break; case 1: key(VK_MEDIA_PLAY_PAUSE); break; case 2: key(VK_MEDIA_NEXT_TRACK); break;
     case 3: flashEnd = 0; focus_toggle(); break;
     case 4: island_toggle(); closed(); } return 0;
+  case WM_RBUTTONUP: island_menu(w); return 0;
   case WM_MOUSEACTIVATE: return MA_NOACTIVATE;
   case WM_TIMER:
     if (a == 2) { open_ += want ? .09f : -.09f; if (open_ >= 1 || open_ <= 0) { open_ = open_ >= 1 ? 1 : 0; KillTimer(w, 2); } island_draw(); return 0; }
@@ -73,7 +76,9 @@ static LRESULT CALLBACK proc(HWND w, UINT m, WPARAM a, LPARAM b) {
   return DefWindowProcW(w, m, a, b);
 }
 void island_toggle() {
+  if (islandW && black) { notch_close(); return; }
   if (islandW) { DestroyWindow(islandW); islandW = 0; flashEnd = 0; free(shot.p); shot.p = 0; return; }
+  if ((black = notch_wanted())) { notch_open(); return; }
   open_ = 0; want = track = false; hot = -1; see(true);
   islandW = layer(L"ShubhSetupIsland", proc, L"Island"); if (!islandW) return;
   island_draw(); if (!hidden) ShowWindow(islandW, SW_SHOWNOACTIVATE);

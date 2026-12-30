@@ -130,17 +130,29 @@ Alarms are typed as plain words too:
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>W</kbd> | Widgets |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>A</kbd> | Planner |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>P</kbd> | Gogo. Press again to send him away |
-| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>I</kbd> | The island. Press again to close it |
+| <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>I</kbd> | The notch. Press again to close it |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> | Reminders |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> or <kbd>V</kbd> | Terminal or VS Code |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>D</kbd> | Downloads |
 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>G</kbd> or <kbd>C</kbd> | GitHub or Claude |
 
-## The island
+## The notch
 
-A glass pill at the top of the screen with the time and the battery. Rest the pointer on it for the date, memory use, music buttons and a 25-minute focus timer, which runs along with the focus widget and the planner.
+A black notch that grows out of the top of your screen. Closed, it shows the time and the battery, the song that is playing or your focus time. Point at it and it opens.
 
-<p align="center"><img src="docs/island.jpg" width="640" alt="The open island: 3:05 PM, the date, memory use, music buttons and Focus 25 min"></p>
+<p align="center"><img src="docs/notch.png" width="760" alt="The notch closed with a song, and open on its three pages: the day with Gogo, the song, and what was copied"></p>
+
+| Page | What is on it |
+|---|---|
+| Day | The time, your next plan, a 25-minute focus timer, a glass of water, the planner, and Gogo, who is happy when you drink |
+| Song | Cover, title, time, the three buttons and the volume, for every player that Windows' own media keys work with |
+| Copied | The last four texts you copied. Click one to copy it again |
+
+- It says for a moment what is new: the next song, another volume, something copied, the charger, the end of focus time.
+- **Scroll** over it to change the volume.
+- Over a maximised window it is only a thin line, so that it does not cover your browser tabs. During focus time the line fills up. Full-screen games and videos hide it.
+- **Right-click** it to change that, or to have the glass pill of the earlier versions back.
+- What you copied stays in memory and is gone when you close the notch. Texts that a password manager marks as secret are left out.
 
 ## What it changes
 
@@ -156,7 +168,7 @@ Every line is one switch in the app.
 | No tips or ads | Windows stops suggesting tips and apps |
 | Developer files | File endings and hidden files are shown, Explorer opens at This PC, and "End task" appears on the taskbar |
 | Clipboard history | <kbd>Win</kbd> + <kbd>V</kbd> shows what you copied |
-| App keys, Glass island, Gogo on a key, Planner, Widgets | The keys above |
+| App keys, Notch, Gogo on a key, Planner, Widgets | The keys above |
 | Icons on the left, No taskbar clock | Off unless you switch them on |
 | Clear old temp files | Deletes files in your own Temp folder that are over 7 days old. **Undo cannot bring them back** |
 
@@ -166,7 +178,7 @@ Every line is one switch in the app.
 
 - The settings are Windows' own, so nothing has to run for them.
 - Windows' own Task Scheduler starts Gogo when a reminder is due. He closes again afterwards.
-- Gogo, the island and the widgets share one small process, and only while you have them open. Under Wine it used about 20 MB of memory with Gogo and the island, and about 35 MB with ten widgets.
+- Gogo, the notch and the widgets share one small process, and only while you have them open. The closed notch asks every two seconds which song is playing. Under Wine the notch used about 48 MB of memory and no measurable processor time while closed, and ten widgets about 35 MB.
 - Widgets are only drawn again when something on them changes. Behind your windows that is once a minute, for the clock.
 - The planner window uses the web engine that comes with Windows, so it needs a few hundred MB while it is open, like a browser tab. Minimized it sleeps, and closed it uses nothing.
 - Without signing in, the app never goes online. Signed in, it talks to your own database and nobody else: while the planner or the widgets are open, and for a moment before a reminder. The keys to your account are locked with your Windows account.
@@ -175,7 +187,7 @@ Every line is one switch in the app.
 
 ## Status
 
-Version 2.1 passes its checks under Wine on Linux. The phone app ran on emulated phones with Android 11 and 15. The sync was tested with Supabase's own sign-in and database servers on one computer, and with a stand-in for Google.
+Version 2.2 passes its checks under Wine on Linux. The notch reads songs from a part of Windows that Wine does not have, so that was only tested with a made-up player. The phone app ran on emulated phones with Android 11 and 15. The sync was tested with Supabase's own sign-in and database servers on one computer, and with a stand-in for Google.
 
 **Nothing of it has run on a real Windows 11 laptop, a real phone or with the real Google yet.** Still to check on a laptop: the keys, reminders arriving on time, how the widgets behave with Show desktop, the planner window, the taskbar looks, the battery display and the music buttons.
 
@@ -192,7 +204,9 @@ The laptop app is plain Win32 in C and C++, with no libraries beyond Windows its
 | `src/planner.cpp`, `src/webview.h` | The planner window, on the web engine of Windows (Microsoft Edge WebView2). The planner is packed inside the program |
 | `src/sync.cpp` | Signing in and syncing |
 | `src/remind.cpp`, `src/when.h` | Water, breaks, plans and alarms, through Task Scheduler |
-| `src/gogo.cpp`, `src/island.cpp` | The dog and the island |
+| `src/gogo.cpp` | The dog |
+| `src/notch.cpp`, `src/island.cpp` | The notch, and its other shape, the glass pill |
+| `src/media.cpp` | The song that is playing, and the volume |
 | `src/live.cpp`, `src/draw.cpp` | The glass, smooth shapes and type, and the process they all share |
 | `art/gogo.py` | Gogo's pixels, drawn as text. `python3 art/gogo.py .` rebuilds every picture of him (needs Pillow) |
 | `art/` | The icons, the small fonts inside the programs and the pictures on this page |
